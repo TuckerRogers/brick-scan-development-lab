@@ -1,0 +1,714 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1038"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Brick Scan"><title>Brick Scan · Create Studio</title><style>:root{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;color:#191970;background:#effcf9;--navy:#191970;--deep:#10104d;--teal:#008080;--sea:#20b2aa;--aqua:#7fffd4;--mint:#98fb98;--ice:#e0ffff;--sky:#87cefa;--line:#c1e8e3;--secondary:#415d75}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 0 2%,#d1f8e5 0,transparent 48%),radial-gradient(ellipse at 100% 40%,#dceffa 0,transparent 52%),#f3fcfa}main{max-width:1080px;margin:0 auto;padding:30px 24px calc(36px + env(safe-area-inset-bottom))}
+header{position:relative;isolation:isolate;overflow:hidden;max-width:none;border-radius:26px;padding:30px 36px 32px;margin-bottom:24px;background:radial-gradient(circle at 88% 28%,#20b2aa20 0,transparent 38%),linear-gradient(115deg,#191970 0%,#143e77 55%,#006b73 100%);box-shadow:0 14px 40px #19197016;color:#e0ffff}
+header::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,#7fffd426 0 4px,transparent 5px);background-size:30px 30px;mask-image:linear-gradient(90deg,transparent 44%,#000 100%);pointer-events:none}header::after{content:"";position:absolute;left:36px;bottom:0;width:105px;height:5px;background:linear-gradient(90deg,#98fb98,#7fffd4,#87cefa);border-radius:4px 4px 0 0}
+.brand{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:.9rem;font-weight:750;letter-spacing:.08em;color:#b9ffdf}.brand span{font-size:.75rem;font-weight:650;letter-spacing:.05em;color:#e0ffff;background:#7fffd416;border:1px solid #7fffd445;padding:8px 11px;border-radius:999px}
+h1{font-size:clamp(2.3rem,6.4vw,3.7rem);line-height:1.08;letter-spacing:-.045em;margin:26px 0 18px;max-width:760px;color:#e0ffff}header p{color:#d2f6f2;max-width:690px;margin:0;font-size:1rem;line-height:1.65}h2{font-size:1.3rem;letter-spacing:-.025em;margin:0 0 14px;color:#191970}p,li{line-height:1.65;color:var(--secondary)}p{margin:10px 0 16px}a{color:#006b6b;text-underline-offset:3px;text-decoration-thickness:1px}a:hover{color:#191970}
+button,.button{font:inherit;font-size:.95rem;font-weight:650;min-height:48px;padding:12px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #a8d7d5;border-radius:12px;background:#fff;color:#191970;cursor:pointer;text-decoration:none;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}button:not(:disabled):hover,.button:hover{background:#e7fcf5;border-color:#20b2aa;box-shadow:0 4px 12px #00808012}button:not(:disabled):active,.button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}.primary{background:#008080;border-color:#008080;color:#fff;box-shadow:0 4px 12px #00808019}.primary:not(:disabled):hover{background:#006d6d;border-color:#006d6d;color:#fff}.full{width:100%;margin-top:16px}
+nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 24px;padding-bottom:20px;border-bottom:1px solid #b8dfdf}nav button{background:transparent;border-color:transparent;border-radius:999px;padding-inline:22px}nav button[aria-pressed=true]{background:#191970;border-color:#191970;color:#e0ffff;box-shadow:0 4px 12px #1919701c}nav button[aria-pressed=true]:hover{background:#252588;color:#e0ffff;border-color:#252588}#total{min-width:24px;border-radius:8px;padding:2px 7px;background:#b0e0e66b;color:inherit;font-size:.875rem}
+#scanner>aside{padding:21px 23px;margin:0 0 18px;background:linear-gradient(105deg,#e1fbe9,#e0f9f7);border:1px solid #b2e8c8;border-left:5px solid #228b22;border-radius:15px;max-width:none}aside strong{font-size:1rem;color:#145b47}aside p{font-size:.9rem;color:#355e58;margin:9px 0 12px}aside label{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;font-weight:550;color:#191970}
+input[type=checkbox]{width:20px;height:20px;flex-shrink:0;accent-color:#008080;margin-top:2px}details{background:#ffffffb8;border:1px solid #c1e8e3;border-radius:15px;padding:17px 22px;margin:0 0 20px}summary{cursor:pointer;font-weight:650;min-height:30px;color:#191970}details[open] summary{margin-bottom:12px}ol{padding-left:22px;margin:8px 0}li{margin-bottom:10px;font-size:.925rem}details p{font-size:.9rem;margin-bottom:4px}
+.webcam-setup{margin:20px 0;padding:23px;background:#fff;border:1px solid #c1e8e3;border-radius:17px;box-shadow:0 5px 20px #00808006}.webcam-setup h2{margin-bottom:14px}.webcam-setup p:last-child{margin-bottom:0}label{line-height:1.5;color:#263e65}input[type=number],select{font:inherit;font-size:1rem;min-height:48px;padding:11px 13px;border:1px solid #b4d9dc;border-radius:10px;background:#f8fefd;color:#191970;max-width:100%}select{display:block;width:100%;margin-top:7px;appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='m5 7 4 4 4-4' stroke='%23008080' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-position:right 14px center;background-repeat:no-repeat}
+.dimensions{display:flex;gap:14px;flex-wrap:wrap;max-width:540px;margin:20px 0}.dimensions label{flex:1;min-width:140px;font-size:.9rem;font-weight:600}.dimensions input{display:block;width:100%;margin-top:7px}input:disabled,select:disabled{background:#e6f2f2;color:#526b80}
+#view{position:relative;max-width:880px;margin:22px auto 12px;border:2px solid #20b2aa66;border-radius:19px;overflow:hidden;background:#10104d;box-shadow:0 9px 26px #19197013}#placeholder{min-height:290px;display:flex;align-items:center;justify-content:center;text-align:center;padding:36px;color:#ccf9ed;background:radial-gradient(circle at center,#20b2aa21,transparent 70%),radial-gradient(circle,#7fffd418 0 2px,transparent 3px) 0 0/24px 24px,#10104d;font-size:1rem}video,canvas{width:100%;height:auto;display:block;object-fit:contain;transform:none}#photo{touch-action:manipulation}
+#status{display:flex;align-items:center;min-height:48px;margin:12px 0;padding:12px 16px;background:#e0ffff;border:1px solid #b0e0e6;border-radius:12px;color:#19576d;font-size:.95rem}#status.error{background:#fff3e8;border-color:#efc4a3;color:#8c3b13}#storage-status{color:#8c3b13}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0}#open-camera,#capture{background:#98fb98;border-color:#65d88b;color:#143d40;box-shadow:0 4px 12px #228b2212}#open-camera:not(:disabled):hover,#capture:not(:disabled):hover{background:#7ee99a;border-color:#228b22;color:#143d40}
+#corner-controls{padding:18px;background:#e0ffff;border:1px solid #b0e0e6;border-radius:14px;margin:14px 0}#corner-prompt{color:#191970;font-weight:600;margin-top:0}.small,footer p{font-size:.875rem}.small{color:#486579}#calibration-status{padding-left:12px;border-left:3px solid #20b2aa}
+#results-section{margin-top:24px;padding-top:24px;border-top:1px solid #b8dfdf}.result{padding:19px 21px;background:#fff;border:1px solid #c1e8e3;border-left:4px solid #20b2aa;border-radius:14px;margin:12px 0;box-shadow:0 3px 14px #00808005}.result h3{font-size:1.05rem;margin:0;color:#191970}.result p{font-size:.9rem;margin:8px 0}.result button{margin-top:6px}.unknown{border-left-color:#aa6b27}.result label{display:flex;align-items:center;gap:8px}
+#inventory{background:#ffffffc7;border:1px solid #c1e8e3;border-radius:20px;padding:24px}.inventory-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 0;border-bottom:1px solid #d2eae7}.inventory-row strong{display:block;color:#191970;font-size:1rem}.inventory-row span{font-size:.875rem;color:#486579}.inventory-row button{min-width:48px}#clear{color:#8c3b13;border-color:#dfc6b6}
+.file{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #228b22;outline-offset:4px}.actions:has(input.file:focus-visible) label.button{outline:3px solid #228b22;outline-offset:4px}
+footer{border-top:1px solid #b8dfdf;margin-top:32px;padding:22px 4px 0}footer p{max-width:850px;color:#527080}footer button{font-size:.875rem;background:transparent}footer p:last-child{font-size:.8rem}[hidden]{display:none!important}
+@media(max-width:600px){main{padding:16px 15px calc(24px + env(safe-area-inset-bottom))}header{padding:24px 22px 28px;border-radius:20px}header::after{left:22px}.brand{font-size:.8rem;letter-spacing:.04em}.brand span{font-size:.65rem;padding:7px 9px}h1{margin-top:24px}header p{font-size:.925rem}.webcam-setup,details{padding:18px}#scanner>aside{padding:18px}.actions button,.actions .button{flex:1;padding:11px 12px;font-size:.9rem}#placeholder{min-height:230px;padding:25px}#inventory{padding:19px}.result{padding:17px}}
+@media(prefers-reduced-motion:reduce){button,.button{transition:none}}
+
+/* Bolder palette; explanations stay behind compact, keyboard-accessible help links. */
+:root{color:#e0ffff;background:#0b1038;--navy:#e0ffff;--secondary:#c1dce9;--line:#285f86}
+body{background:radial-gradient(ellipse at 0 0,#228b223d 0,transparent 42%),radial-gradient(ellipse at 100% 25%,#00ced12d 0,transparent 44%),#0b1038;color:#e0ffff}
+header{background:radial-gradient(circle at 86% 15%,#00ffff29,transparent 45%),linear-gradient(115deg,#191970 0%,#254dba 52%,#007f88 100%);border:1px solid #4169e1;box-shadow:0 14px 42px #00000035;padding-block:25px}header::after{width:160px;height:6px;background:linear-gradient(90deg,#98fb98,#00ffff,#87cefa)}header h1{margin-block:21px 14px}header p{color:#e0ffff}.brand{color:#98fb98}.brand span{background:#0b103850;border-color:#7fffd480}
+h2{color:#e0ffff}p,li,label{color:#c1dce9}a{color:#7fffd4}a:hover{color:#98fb98}
+nav{border-color:#4169e16b;padding-bottom:16px;margin-bottom:20px}nav button{color:#b0e0e6}nav button[aria-pressed=true]{background:#7fffd4;color:#11134f;border-color:#7fffd4;box-shadow:0 5px 20px #20b2aa35}nav button[aria-pressed=true]:hover{background:#98fb98;color:#11134f;border-color:#98fb98}#total{background:#4169e13b}
+#scanner>aside{background:linear-gradient(110deg,#075b50,#075b6c);border-color:#20b2aa;border-left-color:#98fb98;margin-bottom:12px;padding:17px 21px}aside strong{color:#98fb98}aside label,aside p{color:#e0ffff}aside label{margin-top:8px}
+.webcam-setup{background:linear-gradient(115deg,#142354,#172a5c);border-color:#4169e199;box-shadow:0 5px 20px #00000018;padding:20px;margin-top:16px}.webcam-setup h2{margin-bottom:12px}input[type=number],select{background:#e0ffff;border-color:#20b2aa;color:#11134f}input:disabled,select:disabled{background:#b0e0e6;color:#34435d}.dimensions label{color:#b0e0e6}
+button,.button{background:#182d63;border-color:#4169e1;color:#e0ffff}button:not(:disabled):hover,.button:hover{background:#244481;border-color:#40e0d0;color:#fff;box-shadow:0 5px 16px #00ffff19}.primary{background:#008080;border-color:#40e0d0;color:#fff}.primary:not(:disabled):hover{background:#006b73;color:#fff;border-color:#7fffd4}#open-camera,#capture{background:#98fb98;border-color:#98fb98;color:#123b39;box-shadow:0 5px 22px #32cd3228}#open-camera:not(:disabled):hover,#capture:not(:disabled):hover{background:#7fffd4;border-color:#7fffd4;color:#123b39}#analyze{background:linear-gradient(100deg,#007c77,#16627d);border-color:#40e0d0;box-shadow:0 6px 22px #00808030}#save{background:#7fffd4;border-color:#7fffd4;color:#11134f}#save:not(:disabled):hover{background:#98fb98;color:#11134f}
+#view{border-color:#40e0d0;box-shadow:0 0 0 5px #20b2aa12,0 12px 34px #00000035}#placeholder{background:radial-gradient(circle at center,#00808040,transparent 70%),radial-gradient(circle,#7fffd424 0 2px,transparent 3px) 0 0/24px 24px,#090e33;color:#e0ffff}#status{background:#e0ffff;border-color:#40e0d0;color:#154d61}#corner-controls{background:#17375b;border-color:#20b2aa}#corner-prompt{color:#e0ffff}.small{color:#b0e0e6}#calibration-status{color:#c1dce9}
+#results-section{border-color:#285f86}.result{background:#142354;border-color:#31568a;border-left-color:#7fffd4}.result h3,.inventory-row strong{color:#e0ffff}.result p,.inventory-row span{color:#b0e0e6}.unknown{border-left-color:#ffcf79}#inventory{background:#142354;border-color:#31568a}.inventory-row{border-color:#31568a}#clear{color:#ffdbb4;border-color:#9b7955}
+details.help{border:0;border-radius:0;background:transparent;padding:0;margin:6px 0 10px;box-shadow:none}details.help>summary{list-style:none;width:fit-content;max-width:100%;display:flex;align-items:center;gap:7px;min-height:34px;font-size:.875rem;font-weight:550;color:#7fffd4;text-decoration:underline;text-underline-offset:4px;cursor:pointer}details.help>summary::-webkit-details-marker{display:none}details.help>summary::after{content:'+';text-decoration:none;color:#87cefa;font-weight:700}details.help[open]>summary::after{content:'−'}details.help[open]>summary{margin-bottom:8px}details.help>summary:hover{color:#98fb98}.help-content{padding:12px 15px;border-left:2px solid #20b2aa;background:#101e47;margin:0 0 12px;max-width:850px}.help-content p{margin:0 0 9px;font-size:.875rem;color:#d4eaf1}.help-content p:last-child{margin-bottom:0}.help-content li{font-size:.875rem;color:#d4eaf1}.help-content ol{margin:0}.setup-tools{margin:3px 0 14px}.setup-tools button{font-size:.875rem;min-height:42px}.webcam-setup details.help{margin-bottom:0}footer{border-color:#285f86;display:flex;align-items:flex-start;gap:10px 24px;flex-wrap:wrap}footer .footer-label{width:100%;font-size:.75rem;letter-spacing:.10em;color:#87cefa;font-weight:650;margin-bottom:2px}footer details.help{margin:0;flex:0 1 auto}footer .help-content{max-width:680px}footer>button{font-size:.8rem;min-height:36px;padding:8px 12px;margin-left:auto}footer p,footer p:last-child{color:#c1dce9;font-size:.875rem}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline-color:#98fb98}.actions:has(input.file:focus-visible) label.button{outline-color:#98fb98}
+@media(pointer:coarse){details.help>summary{min-height:44px}}@media(max-width:600px){header{padding-block:23px}footer{gap:10px 16px}footer>button{margin-left:0}#scanner>aside{padding:16px 18px}}
+
+
+/* Tiny two-page instruction sheets: assembly directions + finished build. */
+body{position:relative;isolation:isolate}body::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221000%22%20height%3D%221300%22%20viewBox%3D%220%200%201000%201300%22%3E%3Cdefs%3E%0A%3Cg%20id%3D%22ship%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m63%205%209%2029%202%2029%2037%2021%208%2021-44-14-4%2030H55l-4-30-44%2014%208-21%2037-21%202-29Z%22%2F%3E%3Cpath%20d%3D%22m63%205%201%20114M54%2034h18M52%2063h22M55%2091h16M17%2083l35-7M109%2083l-35-7M13%2097l37-12M113%2097%2076%2085M57%2040h12v20H57Z%20M56%2064h14v21H56Z%20M55%20104h16%22%2F%3E%3Cpath%20d%3D%22M17%2070h10v39H17Z%20M99%2070h10v39H99Z%20M19%2066h6v4m76-4h6v4M19%20109v8h6v-8m76%200v8h6v-8%22%2F%3E%3Cpath%20stroke-dasharray%3D%222%203%22%20d%3D%22M63%200v5m0%20116v7%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22car%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m45%2010-5%2013-6%2033%202%2035%208%2024h40l8-24%202-35-6-33-5-13Z%20M45%2010h38M42%2028h44M34%2056h60M36%2091h56M44%20115h40%22%2F%3E%3Cpath%20d%3D%22m46%2047%204-15h28l4%2015-3%2031H49Z%20M50%2052h28M51%2074h26M46%2083h36l3%2014H43Z%20M45%20102h38%20M38%2018h52v7H38Z%20M35%20107h58v7H35Z%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2232%22%20width%3D%2213%22%20height%3D%2225%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%2232%22%20width%3D%2213%22%20height%3D%2225%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2283%22%20width%3D%2213%22%20height%3D%2228%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%2283%22%20width%3D%2213%22%20height%3D%2228%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M36%2042h6m44%200h6M36%2096h7m42%200h7M58%2016h12v10H58Z%20M57%2086h14v10H57Z%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22station%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m54%2047%2018-1%2013%2013-1%2018-15%2012-18-3-11-15%203-15Z%20M55%2052l14-1%2010%2010-1%2013-11%209-13-3-8-11%202-12Z%22%2F%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2267%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M60%2046V20h8v26M57%2020h14v-8H57Z%20M84%2062h22v10H84M106%2058h12v18h-12Z%20M57%2088v23h10V89M53%20111h18v9H53Z%20M41%2061H19v10h22M9%2057h10v18H9Z%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2218%22%20width%3D%2243%22%20height%3D%2221%22%2F%3E%3Crect%20x%3D%2278%22%20y%3D%2218%22%20width%3D%2243%22%20height%3D%2221%22%2F%3E%3Cpath%20d%3D%22M50%2028h10m8%200h10M17%2018v21m11-21v21m11-21v21M89%2018v21m11-21v21m11-21v21M7%2028h43m28%200h43%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2294%22%20width%3D%2236%22%20height%3D%2220%22%2F%3E%3Crect%20x%3D%2281%22%20y%3D%2294%22%20width%3D%2240%22%20height%3D%2220%22%2F%3E%3Cpath%20d%3D%22M43%20104h14m10%200h14M17%2094v20m12-20v20M91%2094v20m10-20v20m10-20v20M7%20104h36m38%200h40%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22ship-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ESTARSHIP%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ESTARSHIP%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Join%20the%20base%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Attach%20the%20wings%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Fit%20the%20cockpit%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23ship%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3Cg%20id%3D%22car-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ERACE%20CAR%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ERACE%20CAR%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Build%20the%20chassis%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Fit%20axles%20%2B%20wheels%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Add%20body%20%2B%20spoiler%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23car%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3Cg%20id%3D%22station-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ESPACE%20STATION%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ESPACE%20STATION%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Join%20the%20core%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Connect%20the%20arms%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Attach%20solar%20panels%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23station%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3C%2Fdefs%3E%3Cg%20stroke%3D%22%2387cefa%22%20stroke-width%3D%22.9%22%3E%3Cuse%20href%3D%22%23ship-sheets%22%20transform%3D%22translate(5%2025)%20rotate(-12%20105%2065)%20scale(0.64)%22%2F%3E%3Cuse%20href%3D%22%23car-sheets%22%20transform%3D%22translate(380%2050)%20rotate(10%20105%2065)%20scale(0.65)%22%2F%3E%3Cuse%20href%3D%22%23station-sheets%22%20transform%3D%22translate(770%20195)%20rotate(-9%20105%2065)%20scale(0.61)%22%2F%3E%3Cuse%20href%3D%22%23car-sheets%22%20transform%3D%22translate(160%20312)%20rotate(14%20105%2065)%20scale(0.62)%22%2F%3E%3Cuse%20href%3D%22%23ship-sheets%22%20transform%3D%22translate(565%20440)%20rotate(-15%20105%2065)%20scale(0.68)%22%2F%3E%3Cuse%20href%3D%22%23station-sheets%22%20transform%3D%22translate(-10%20560)%20rotate(-12%20105%2065)%20scale(0.63)%22%2F%3E%3Cuse%20href%3D%22%23car-sheets%22%20transform%3D%22translate(330%20735)%20rotate(9%20105%2065)%20scale(0.64)%22%2F%3E%3Cuse%20href%3D%22%23ship-sheets%22%20transform%3D%22translate(755%20830)%20rotate(13%20105%2065)%20scale(0.6)%22%2F%3E%3Cuse%20href%3D%22%23station-sheets%22%20transform%3D%22translate(115%201010)%20rotate(12%20105%2065)%20scale(0.65)%22%2F%3E%3Cuse%20href%3D%22%23car-sheets%22%20transform%3D%22translate(590%201130)%20rotate(-10%20105%2065)%20scale(0.64)%22%2F%3E%3Cuse%20href%3D%22%23station-sheets%22%20transform%3D%22translate(720%2020)%20rotate(19%20105%2065)%20scale(0.48)%22%2F%3E%3Cuse%20href%3D%22%23ship-sheets%22%20transform%3D%22translate(95%20165)%20rotate(-21%20105%2065)%20scale(0.47)%22%2F%3E%3Cuse%20href%3D%22%23car-sheets%22%20transform%3D%22translate(410%20230)%20rotate(-14%20105%2065)%20scale(0.46)%22%2F%3E%3Cuse%20href%3D%22%23station-sheets%22%20transform%3D%22translate(810%20465)%20rotate(23%20105%2065)%20scale(0.49)%22%2F%3E%3Cuse%20href%3D%22%23ship-sheets%22%20transform%3D%22translate(190%20650)%20rotate(18%20105%2065)%20scale(0.45)%22%2F%3E%3Cuse%20href%3D%22%23car-sheets%22%20transform%3D%22translate(570%20930)%20rotate(-23%20105%2065)%20scale(0.48)%22%2F%3E%3Cuse%20href%3D%22%23station-sheets%22%20transform%3D%22translate(385%201090)%20rotate(17%20105%2065)%20scale(0.46)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-repeat:repeat;background-position:center 15px;background-size:1000px 1300px;opacity:.25}main{position:relative;z-index:1}
+header::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22125%22%20viewBox%3D%220%200%20230%20155%22%3E%3Cdefs%3E%0A%3Cg%20id%3D%22ship%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m63%205%209%2029%202%2029%2037%2021%208%2021-44-14-4%2030H55l-4-30-44%2014%208-21%2037-21%202-29Z%22%2F%3E%3Cpath%20d%3D%22m63%205%201%20114M54%2034h18M52%2063h22M55%2091h16M17%2083l35-7M109%2083l-35-7M13%2097l37-12M113%2097%2076%2085M57%2040h12v20H57Z%20M56%2064h14v21H56Z%20M55%20104h16%22%2F%3E%3Cpath%20d%3D%22M17%2070h10v39H17Z%20M99%2070h10v39H99Z%20M19%2066h6v4m76-4h6v4M19%20109v8h6v-8m76%200v8h6v-8%22%2F%3E%3Cpath%20stroke-dasharray%3D%222%203%22%20d%3D%22M63%200v5m0%20116v7%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22car%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m45%2010-5%2013-6%2033%202%2035%208%2024h40l8-24%202-35-6-33-5-13Z%20M45%2010h38M42%2028h44M34%2056h60M36%2091h56M44%20115h40%22%2F%3E%3Cpath%20d%3D%22m46%2047%204-15h28l4%2015-3%2031H49Z%20M50%2052h28M51%2074h26M46%2083h36l3%2014H43Z%20M45%20102h38%20M38%2018h52v7H38Z%20M35%20107h58v7H35Z%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2232%22%20width%3D%2213%22%20height%3D%2225%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%2232%22%20width%3D%2213%22%20height%3D%2225%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2283%22%20width%3D%2213%22%20height%3D%2228%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%2283%22%20width%3D%2213%22%20height%3D%2228%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M36%2042h6m44%200h6M36%2096h7m42%200h7M58%2016h12v10H58Z%20M57%2086h14v10H57Z%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22station%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m54%2047%2018-1%2013%2013-1%2018-15%2012-18-3-11-15%203-15Z%20M55%2052l14-1%2010%2010-1%2013-11%209-13-3-8-11%202-12Z%22%2F%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2267%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M60%2046V20h8v26M57%2020h14v-8H57Z%20M84%2062h22v10H84M106%2058h12v18h-12Z%20M57%2088v23h10V89M53%20111h18v9H53Z%20M41%2061H19v10h22M9%2057h10v18H9Z%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2218%22%20width%3D%2243%22%20height%3D%2221%22%2F%3E%3Crect%20x%3D%2278%22%20y%3D%2218%22%20width%3D%2243%22%20height%3D%2221%22%2F%3E%3Cpath%20d%3D%22M50%2028h10m8%200h10M17%2018v21m11-21v21m11-21v21M89%2018v21m11-21v21m11-21v21M7%2028h43m28%200h43%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2294%22%20width%3D%2236%22%20height%3D%2220%22%2F%3E%3Crect%20x%3D%2281%22%20y%3D%2294%22%20width%3D%2240%22%20height%3D%2220%22%2F%3E%3Cpath%20d%3D%22M43%20104h14m10%200h14M17%2094v20m12-20v20M91%2094v20m10-20v20m10-20v20M7%20104h36m38%200h40%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22ship-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ESTARSHIP%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ESTARSHIP%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Join%20the%20base%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Attach%20the%20wings%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Fit%20the%20cockpit%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23ship%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3Cg%20id%3D%22car-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ERACE%20CAR%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ERACE%20CAR%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Build%20the%20chassis%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Fit%20axles%20%2B%20wheels%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Add%20body%20%2B%20spoiler%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23car%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3Cg%20id%3D%22station-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ESPACE%20STATION%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ESPACE%20STATION%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Join%20the%20core%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Connect%20the%20arms%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Attach%20solar%20panels%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23station%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3C%2Fdefs%3E%3Cg%20stroke%3D%22%2387cefa%22%20stroke-width%3D%221%22%3E%3Cuse%20href%3D%22%23ship-sheets%22%20transform%3D%22translate(7%206)%20rotate(-4%20105%2065)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),radial-gradient(circle,#7fffd426 0 4px,transparent 5px);background-size:180px 125px,30px 30px;background-repeat:no-repeat,repeat;background-position:96% 88%,0 0;mask-image:linear-gradient(90deg,transparent 38%,#000 80%);opacity:.85}
+.webcam-setup{position:relative;isolation:isolate;overflow:hidden}.webcam-setup::before{content:"";position:absolute;right:-10px;bottom:-15px;width:180px;height:125px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22125%22%20viewBox%3D%220%200%20230%20155%22%3E%3Cdefs%3E%0A%3Cg%20id%3D%22ship%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m63%205%209%2029%202%2029%2037%2021%208%2021-44-14-4%2030H55l-4-30-44%2014%208-21%2037-21%202-29Z%22%2F%3E%3Cpath%20d%3D%22m63%205%201%20114M54%2034h18M52%2063h22M55%2091h16M17%2083l35-7M109%2083l-35-7M13%2097l37-12M113%2097%2076%2085M57%2040h12v20H57Z%20M56%2064h14v21H56Z%20M55%20104h16%22%2F%3E%3Cpath%20d%3D%22M17%2070h10v39H17Z%20M99%2070h10v39H99Z%20M19%2066h6v4m76-4h6v4M19%20109v8h6v-8m76%200v8h6v-8%22%2F%3E%3Cpath%20stroke-dasharray%3D%222%203%22%20d%3D%22M63%200v5m0%20116v7%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22car%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m45%2010-5%2013-6%2033%202%2035%208%2024h40l8-24%202-35-6-33-5-13Z%20M45%2010h38M42%2028h44M34%2056h60M36%2091h56M44%20115h40%22%2F%3E%3Cpath%20d%3D%22m46%2047%204-15h28l4%2015-3%2031H49Z%20M50%2052h28M51%2074h26M46%2083h36l3%2014H43Z%20M45%20102h38%20M38%2018h52v7H38Z%20M35%20107h58v7H35Z%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2232%22%20width%3D%2213%22%20height%3D%2225%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%2232%22%20width%3D%2213%22%20height%3D%2225%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2283%22%20width%3D%2213%22%20height%3D%2228%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%2283%22%20width%3D%2213%22%20height%3D%2228%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M36%2042h6m44%200h6M36%2096h7m42%200h7M58%2016h12v10H58Z%20M57%2086h14v10H57Z%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22station%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m54%2047%2018-1%2013%2013-1%2018-15%2012-18-3-11-15%203-15Z%20M55%2052l14-1%2010%2010-1%2013-11%209-13-3-8-11%202-12Z%22%2F%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2267%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M60%2046V20h8v26M57%2020h14v-8H57Z%20M84%2062h22v10H84M106%2058h12v18h-12Z%20M57%2088v23h10V89M53%20111h18v9H53Z%20M41%2061H19v10h22M9%2057h10v18H9Z%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2218%22%20width%3D%2243%22%20height%3D%2221%22%2F%3E%3Crect%20x%3D%2278%22%20y%3D%2218%22%20width%3D%2243%22%20height%3D%2221%22%2F%3E%3Cpath%20d%3D%22M50%2028h10m8%200h10M17%2018v21m11-21v21m11-21v21M89%2018v21m11-21v21m11-21v21M7%2028h43m28%200h43%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2294%22%20width%3D%2236%22%20height%3D%2220%22%2F%3E%3Crect%20x%3D%2281%22%20y%3D%2294%22%20width%3D%2240%22%20height%3D%2220%22%2F%3E%3Cpath%20d%3D%22M43%20104h14m10%200h14M17%2094v20m12-20v20M91%2094v20m10-20v20m10-20v20M7%20104h36m38%200h40%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22ship-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ESTARSHIP%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ESTARSHIP%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Join%20the%20base%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Attach%20the%20wings%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Fit%20the%20cockpit%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23ship%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3Cg%20id%3D%22car-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ERACE%20CAR%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ERACE%20CAR%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Build%20the%20chassis%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Fit%20axles%20%2B%20wheels%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Add%20body%20%2B%20spoiler%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23car%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3Cg%20id%3D%22station-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ESPACE%20STATION%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ESPACE%20STATION%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Join%20the%20core%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Connect%20the%20arms%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Attach%20solar%20panels%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23station%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3C%2Fdefs%3E%3Cg%20stroke%3D%22%2387cefa%22%20stroke-width%3D%221%22%3E%3Cuse%20href%3D%22%23car-sheets%22%20transform%3D%22translate(7%206)%20rotate(-4%20105%2065)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-repeat:no-repeat;transform:rotate(14deg);opacity:.15;z-index:-1;pointer-events:none}
+#inventory{position:relative;isolation:isolate;overflow:hidden}#inventory::before{content:"";position:absolute;right:-8px;top:10px;width:180px;height:125px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22125%22%20viewBox%3D%220%200%20230%20155%22%3E%3Cdefs%3E%0A%3Cg%20id%3D%22ship%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m63%205%209%2029%202%2029%2037%2021%208%2021-44-14-4%2030H55l-4-30-44%2014%208-21%2037-21%202-29Z%22%2F%3E%3Cpath%20d%3D%22m63%205%201%20114M54%2034h18M52%2063h22M55%2091h16M17%2083l35-7M109%2083l-35-7M13%2097l37-12M113%2097%2076%2085M57%2040h12v20H57Z%20M56%2064h14v21H56Z%20M55%20104h16%22%2F%3E%3Cpath%20d%3D%22M17%2070h10v39H17Z%20M99%2070h10v39H99Z%20M19%2066h6v4m76-4h6v4M19%20109v8h6v-8m76%200v8h6v-8%22%2F%3E%3Cpath%20stroke-dasharray%3D%222%203%22%20d%3D%22M63%200v5m0%20116v7%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22car%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m45%2010-5%2013-6%2033%202%2035%208%2024h40l8-24%202-35-6-33-5-13Z%20M45%2010h38M42%2028h44M34%2056h60M36%2091h56M44%20115h40%22%2F%3E%3Cpath%20d%3D%22m46%2047%204-15h28l4%2015-3%2031H49Z%20M50%2052h28M51%2074h26M46%2083h36l3%2014H43Z%20M45%20102h38%20M38%2018h52v7H38Z%20M35%20107h58v7H35Z%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2232%22%20width%3D%2213%22%20height%3D%2225%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%2232%22%20width%3D%2213%22%20height%3D%2225%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2283%22%20width%3D%2213%22%20height%3D%2228%22%20rx%3D%223%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%2283%22%20width%3D%2213%22%20height%3D%2228%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M36%2042h6m44%200h6M36%2096h7m42%200h7M58%2016h12v10H58Z%20M57%2086h14v10H57Z%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22station%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m54%2047%2018-1%2013%2013-1%2018-15%2012-18-3-11-15%203-15Z%20M55%2052l14-1%2010%2010-1%2013-11%209-13-3-8-11%202-12Z%22%2F%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2267%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M60%2046V20h8v26M57%2020h14v-8H57Z%20M84%2062h22v10H84M106%2058h12v18h-12Z%20M57%2088v23h10V89M53%20111h18v9H53Z%20M41%2061H19v10h22M9%2057h10v18H9Z%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2218%22%20width%3D%2243%22%20height%3D%2221%22%2F%3E%3Crect%20x%3D%2278%22%20y%3D%2218%22%20width%3D%2243%22%20height%3D%2221%22%2F%3E%3Cpath%20d%3D%22M50%2028h10m8%200h10M17%2018v21m11-21v21m11-21v21M89%2018v21m11-21v21m11-21v21M7%2028h43m28%200h43%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2294%22%20width%3D%2236%22%20height%3D%2220%22%2F%3E%3Crect%20x%3D%2281%22%20y%3D%2294%22%20width%3D%2240%22%20height%3D%2220%22%2F%3E%3Cpath%20d%3D%22M43%20104h14m10%200h14M17%2094v20m12-20v20M91%2094v20m10-20v20m10-20v20M7%20104h36m38%200h40%22%2F%3E%3C%2Fg%3E%0A%3Cg%20id%3D%22ship-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ESTARSHIP%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ESTARSHIP%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Join%20the%20base%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Attach%20the%20wings%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Fit%20the%20cockpit%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23ship%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3Cg%20id%3D%22car-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ERACE%20CAR%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ERACE%20CAR%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Build%20the%20chassis%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Fit%20axles%20%2B%20wheels%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Add%20body%20%2B%20spoiler%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23car%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3Cg%20id%3D%22station-sheets%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M3%200h87l10%2010v122H3Z%20M90%200v10h10%22%2F%3E%3Cpath%20d%3D%22M112%205h87l10%2010v122h-97Z%20M199%205v10h10%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2213%22%20font-size%3D%226.5%22%3ESPACE%20STATION%3C%2Ftext%3E%3Ctext%20x%3D%2210%22%20y%3D%2222%22%20font-size%3D%225.5%22%3EASSEMBLY%20%2F%2001%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2218%22%20font-size%3D%226.5%22%3ESPACE%20STATION%3C%2Ftext%3E%3Ctext%20x%3D%22119%22%20y%3D%2227%22%20font-size%3D%225.5%22%3EFINISHED%20%2F%2002%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22m28%2038%2022-8%2023%208-22%209Z%20M28%2038v8l23%209%2022-9v-8%20M51%2047v8%22%2F%3E%3Cellipse%20cx%3D%2243%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2256%22%20cy%3D%2237%22%20rx%3D%224%22%20ry%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22m18%2073%2030-10%2033%2011-30%2011Z%20M18%2073v10l33%2012%2030-11V74%20M51%2085v10%22%2F%3E%3Cellipse%20cx%3D%2236%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2273%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2266%22%20cy%3D%2274%22%20rx%3D%225%22%20ry%3D%222.5%22%2F%3E%0A%3Cpath%20stroke-dasharray%3D%222%202%22%20d%3D%22M50%2055v11%22%2F%3E%3Cpath%20d%3D%22m46%2062%204%205%204-5%20M16%2037h-5v45h5%22%2F%3E%0A%3Cg%20fill%3D%22%2387cefa%22%20stroke%3D%22none%22%20font-family%3D%22monospace%22%20font-size%3D%225.5%22%3E%3Ctext%20x%3D%229%22%20y%3D%22106%22%3E1.%20Join%20the%20core%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22116%22%3E2.%20Connect%20the%20arms%3C%2Ftext%3E%3Ctext%20x%3D%229%22%20y%3D%22126%22%3E3.%20Attach%20solar%20panels%3C%2Ftext%3E%3Ctext%20x%3D%22136%22%20y%3D%22128%22%3ECOMPLETE%3C%2Ftext%3E%3C%2Fg%3E%0A%3Cuse%20href%3D%22%23station%22%20transform%3D%22translate(122%2037)%20scale(.57)%22%2F%3E%0A%3Cpath%20stroke-width%3D%22.6%22%20stroke-dasharray%3D%222%203%22%20d%3D%22M104%2028v78%22%2F%3E%0A%3C%2Fg%3E%3C%2Fdefs%3E%3Cg%20stroke%3D%22%2387cefa%22%20stroke-width%3D%221%22%3E%3Cuse%20href%3D%22%23station-sheets%22%20transform%3D%22translate(7%206)%20rotate(-4%20105%2065)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-repeat:no-repeat;transform:rotate(-13deg);opacity:.18;z-index:-1;pointer-events:none}
+@media(max-width:600px){body::before{background-size:760px 988px;opacity:.19}header::before{background-position:125% 88%,0 0;opacity:.6}}
+
+
+/* The existing palette and scattered instruction sheets are preserved. */
+.scan-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}.scan-heading h2{margin:0}.feature-tag{font-size:.75rem;color:#98fb98;border:1px solid #20b2aa;border-radius:999px;padding:6px 11px;background:#075b503b}.essential{max-width:850px}.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.color-label{color:#b0e0e6;font-size:.8rem}.result h3{color:#e0ffff}.result select{margin-block:12px}.manual-entry,.build-options{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}.manual-entry label,.build-options label{flex:1;min-width:130px}.manual-entry input{width:100%;display:block;margin-top:7px}.manual-entry button{align-self:flex-end}.build-options{padding:18px;border:1px solid #31568a;border-radius:16px;background:#142354}.build-options label{min-width:175px}.build-options button{margin-bottom:0}#studio{padding:22px;border:1px solid #31568a;border-radius:20px;background:#142354e8}#build-status{color:#b0e0e6}.build-overview h3{color:#98fb98;margin:24px 0 6px}.build-overview p{margin:0 0 16px}.build-view{background:#0a1539;border:1px solid #20b2aa;border-radius:17px;overflow:hidden}.build-view canvas{touch-action:pan-y;cursor:grab}.build-view canvas:active{cursor:grabbing}.instruction-player{padding:18px;border-left:3px solid #7fffd4;background:#0e1b46;border-radius:12px;margin:20px 0}.instruction-player label{color:#e0ffff}.instruction-player input{display:block;width:100%;min-height:44px;accent-color:#7fffd4}.instruction-player p{color:#d4eaf1}#step-count{color:#98fb98;margin-left:10px}input.file:disabled+label{opacity:.45}a.button:focus-visible{outline:3px solid #98fb98;outline-offset:4px}.file-action:has(input:disabled){opacity:.45;pointer-events:none}
+@media(max-width:600px){#studio{padding:17px}.build-options{padding:14px}.build-options label{min-width:100%;width:100%}.build-options button{width:100%}nav{gap:3px}nav button{padding-inline:14px;font-size:.86rem;flex:1}.scan-heading{gap:9px}.scan-heading h2{font-size:1.15rem}.manual-entry label{min-width:110px}.manual-entry button{width:100%}.instruction-player{padding:14px}.brand span{letter-spacing:0}}
+</style><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="Photograph separated bricks, collect supported pieces, and create a 3D display model."><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><link rel="icon" href="./icons/icon.svg" type="image/svg+xml"></head><body><main>
+<header><div class="brand">▦ BRICK SCAN <span>SCAN · COLLECT · CREATE</span></div><h1>Your bricks.<br>Your next big build.</h1><p>Capture your pieces. Turn your collection into a 3D display build.</p></header>
+<nav aria-label="App sections"><button id="scan-tab" aria-pressed="true">Scanner</button><button id="inventory-tab" aria-pressed="false">My pieces <span id="total">0</span></button><button id="build-tab" aria-pressed="false">Build studio</button></nav>
+<section id="scanner">
+<div class="scan-heading"><h2>Spread out your bricks. Take a photo.</h2><span class="feature-tag">No printed mat</span></div>
+<p class="small essential">Use a matte, plain contrasting surface, with pieces separated and studs visible. The offline scanner suggests common rectangular brick footprints; specialty shapes need manual review.</p>
+<details class="help"><summary>Scanning help</summary><div class="help-content"><p>Lay full-height rectangular bricks flat, studs up. The offline scanner compares outline proportions and visible stud-grid patterns against 13 common brick footprints (1×1 through 2×12). Height is assumed, not measured. Plates and tiles can be selected manually in the result list, but the automatic detector does not yet distinguish their thickness or identify slopes, curved parts, Technic, minifigure accessories, or other specialty geometry. A small blur is applied before background segmentation to reduce fine carpet texture; textured backgrounds, shadows, glare and touching pieces can still cause false regions or misses. The scanner samples the left, right and bottom image edges to estimate the background; a ruler in the photo is not yet read automatically. Approximate colors are not official LEGO color identification.</p><p>Photos stay on this device. Keep people and private information out of frame.</p></div></details>
+<details class="help"><summary>Add to iPhone</summary><div class="help-content"><p>Open the hosted HTTPS website in Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown. AirDrop can transfer the file, but does not install a home-screen app.</p></div></details>
+<div id="view"><div id="placeholder">Open your rear camera or take a photo</div><video id="video" autoplay muted playsinline hidden></video><canvas id="photo" hidden aria-label="Captured bricks and detection outlines"></canvas></div>
+<div class="actions"><button id="open-camera" class="primary">Open rear camera</button><button id="capture" class="primary" hidden disabled>Capture & scan</button><button id="close-camera" hidden>Close camera</button><label class="button" for="phone-camera">Take photo</label><input id="phone-camera" type="file" accept="image/*" capture="environment" class="file"><label class="button" for="upload">Choose photo</label><input id="upload" type="file" accept="image/*" class="file"></div>
+<p id="status" role="status" aria-live="polite">Ready when you are. No calibration or empty-surface photo needed.</p>
+<section id="results-section" hidden><h2 id="result-title">Your scan</h2><div id="results"></div><button id="save" class="primary full" disabled>Add recognized pieces</button><button id="export-measurements" hidden>Export scan details</button></section>
+</section>
+<section id="inventory" hidden><div class="scan-heading"><h2>Your collection</h2><button id="go-build" class="primary">Create a build</button></div><p id="storage-status" role="status"></p><div id="inventory-list"></div>
+<details class="help"><summary>Add pieces without scanning</summary><div class="help-content"><div class="manual-entry"><label>Brick<select id="manual-part"><option value="3005">1 × 1 brick</option><option value="3004">1 × 2 brick</option><option value="3622">1 × 3 brick</option><option value="3010">1 × 4 brick</option><option value="3009">1 × 6 brick</option><option value="3008">1 × 8 brick</option><option value="3003">2 × 2 brick</option><option value="3002">2 × 3 brick</option><option value="3001">2 × 4 brick</option><option value="2456">2 × 6 brick</option><option value="3007">2 × 8 brick</option><option value="3006">2 × 10 brick</option><option value="6112">2 × 12 brick</option><option value="3024">1 × 1 plate</option><option value="3023">1 × 2 plate</option><option value="3623">1 × 3 plate</option><option value="3710">1 × 4 plate</option><option value="3666">1 × 6 plate</option><option value="3460">1 × 8 plate</option><option value="3022">2 × 2 plate</option><option value="3021">2 × 3 plate</option><option value="3020">2 × 4 plate</option><option value="3070">1 × 1 tile</option><option value="3069">1 × 2 tile</option><option value="3068">2 × 2 tile</option></select></label><label>Quantity<input id="manual-quantity" type="number" min="1" max="2000" value="1"></label><label>Color<select id="manual-color"><option>Unknown</option><option>Red</option><option>Blue</option><option>Green</option><option>Yellow</option><option>Black</option><option>White</option><option>Gray</option><option>Orange</option><option>Brown</option><option>Pink</option><option>Purple</option></select></label><button id="manual-add">Add pieces</button></div></div></details>
+<div class="actions"><button id="export">Export inventory</button><label class="button" for="import">Import backup</label><input id="import" type="file" accept=".json,application/json" class="file"><button id="clear">Clear inventory</button></div><p id="import-status" role="status"></p>
+<details class="help"><summary>Storage & backups</summary><div class="help-content"><p>Your collection is saved in this browser on this device. Export a backup regularly and before replacing this file or moving browsers. Earlier Brick Scan inventory exports can be imported. Import replaces the current collection after you confirm.</p></div></details>
+</section>
+<section id="studio" hidden><div class="scan-heading"><h2>Build something of your own.</h2><span class="feature-tag">From your saved pieces</span></div>
+<div class="build-options"><label>Style<select id="build-theme"><option value="castle">Castle landscape</option><option value="space-base">Space outpost</option><option value="skyline">City skyline</option></select></label><label>Size<select id="build-size"><option value="small">Small display</option><option value="medium" selected>Medium display</option><option value="large">Large · up to 2,000 pieces</option></select></label><button id="generate" class="primary">Generate build</button></div>
+<p id="build-status" role="status" aria-live="polite">Add or import your collection, then choose a style.</p>
+<p class="small essential">Experimental procedural designs from supported full-height rectangular bricks. Plates and tiles are inventoried but not yet used by the builder. Physical stability and instructions have not been validated. A new layout is not a guarantee of worldwide uniqueness.</p>
+<div id="build-output" hidden><div id="build-overview" class="build-overview"></div><div class="build-view"><canvas id="model" width="1000" height="650" aria-label="Rotatable 3D brick model"></canvas></div><div class="actions"><button id="rotate-left">Rotate left</button><button id="rotate-right">Rotate right</button><button id="show-finished">Show finished build</button><button id="regenerate">Try another layout</button></div><p class="small">Drag the model to rotate it. Follow the slider to assemble one brick at a time.</p>
+<div class="instruction-player"><label for="build-step">Building step <span id="step-count"></span></label><input id="build-step" type="range" min="1" max="1" value="1"><p id="step-detail" aria-live="polite"></p><div class="actions"><button id="previous-step">Previous</button><button id="next-step">Next</button></div></div>
+<div class="actions"><button id="download-instructions">Download illustrated instructions</button><button id="download-ldraw">Download 3D model</button><button id="download-build">Download build plan</button></div>
+<details class="help"><summary>Parts used & leftovers</summary><div id="parts-breakdown" class="help-content"></div></details><details class="help"><summary>How these builds are created</summary><div class="help-content"><p>The app combines supported bricks into a new arrangement using inventory constraints and structural rules. It can leave pieces unused. This is procedural generation, not a trained AI model. Larger collections do not guarantee a larger usable build; brick types and proportions matter. Preview colors are approximate. The 3D file includes placements and steps for compatible LDraw software.</p><p>Start with a small build and check it physically. Supports, connections and intermediate assembly need human judgment before treating a design as ready to build.</p></div></details></div>
+</section>
+<footer><span class="footer-label">BRICK SCAN · CREATE STUDIO</span><details class="help"><summary>Privacy & limitations</summary><div class="help-content"><p>Camera photos are processed on this device. This version makes no external recognition requests. Recognition is local rule-based image processing, not a trained neural network. Approximate footprint suggestions and colors can be wrong; edit your collection before relying on a generated build. Keep backups of your saved pieces.</p></div></details><details class="help"><summary>About this project</summary><div class="help-content"><p>LEGO® is a trademark of the LEGO Group. This independent project is not affiliated with it. The decorative instruction sheets are artwork, not validated building instructions.</p></div></details><button id="refresh">Reload this file</button></footer>
+</main>
+<script>(()=>{
+const {scanImage}=(()=>{
+/* Mat-free local image processing. A catalog match is not a measured height.
+   The supported identities assume ordinary full-height rectangular bricks.
+   No trained recognition model, calibration mat, or external service is used. */
+// Offline geometric catalog: common full-height rectangular LEGO bricks.
+// The scanner matches silhouette + visible stud-grid evidence; it is not a
+// trained neural network and cannot identify arbitrary specialty geometry.
+const SCAN_PARTS = [
+  {id:'3005',name:'Brick 1 x 1',width:1,length:1},
+  {id:'3004',name:'Brick 1 x 2',width:1,length:2},
+  {id:'3622',name:'Brick 1 x 3',width:1,length:3},
+  {id:'3010',name:'Brick 1 x 4',width:1,length:4},
+  {id:'3009',name:'Brick 1 x 6',width:1,length:6},
+  {id:'3008',name:'Brick 1 x 8',width:1,length:8},
+  {id:'3003',name:'Brick 2 x 2',width:2,length:2},
+  {id:'3002',name:'Brick 2 x 3',width:2,length:3},
+  {id:'3001',name:'Brick 2 x 4',width:2,length:4},
+  {id:'2456',name:'Brick 2 x 6',width:2,length:6},
+  {id:'3007',name:'Brick 2 x 8',width:2,length:8},
+  {id:'3006',name:'Brick 2 x 10',width:2,length:10},
+  {id:'6112',name:'Brick 2 x 12',width:2,length:12}
+];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function median(a){a.sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0;}
+function distance(a,b){let s=0;for(let c=0;c<3;c++)s+=(a[c]-b[c])**2;return Math.sqrt(s/3);}
+function resizeImage(image,maxSide){
+  const scale=Math.min(1,maxSide/Math.max(image.width,image.height));
+  if(scale===1)return{data:image.data,width:image.width,height:image.height,scale:1};
+  const width=Math.max(1,Math.round(image.width*scale)),height=Math.max(1,Math.round(image.height*scale));
+  const data=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const i=(y*width+x)*4,j=(Math.min(image.height-1,Math.floor(y/scale))*image.width+Math.min(image.width-1,Math.floor(x/scale)))*4;
+    data[i]=image.data[j];data[i+1]=image.data[j+1];data[i+2]=image.data[j+2];data[i+3]=255;
+  }
+  return{data,width,height,scale};
+}
+function blurForSegmentation(image){
+  // A small separable box blur suppresses high-frequency carpet fibers while
+  // retaining the larger color blocks and edges of individual LEGO pieces.
+  const {width:w,height:h,data}=image, radius=2, span=radius*2+1;
+  const tmp=new Uint8ClampedArray(data.length),out=new Uint8ClampedArray(data.length);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const dst=(y*w+x)*4;
+    for(let c=0;c<3;c++){let sum=0;for(let dx=-radius;dx<=radius;dx++){const xx=clamp(x+dx,0,w-1);sum+=data[(y*w+xx)*4+c];}tmp[dst+c]=sum/span;}
+    tmp[dst+3]=255;
+  }
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const dst=(y*w+x)*4;
+    for(let c=0;c<3;c++){let sum=0;for(let dy=-radius;dy<=radius;dy++){const yy=clamp(y+dy,0,h-1);sum+=tmp[(yy*w+x)*4+c];}out[dst+c]=sum/span;}
+    out[dst+3]=255;
+  }
+  return{data:out,width:w,height:h,scale:image.scale};
+}
+function backgroundColor(image){
+  const {width:w,height:h,data}=image,band=Math.max(3,Math.round(Math.min(w,h)*.035));
+  const buckets=new Map(),step=Math.max(2,Math.round(Math.max(w,h)/350));
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+    if(x>=band&&x<w-band&&y<h-band)continue; // Sample the left, right and bottom edges; the top edge often contains a ruler or workbench markings.
+    const i=(y*w+x)*4,r=data[i],g=data[i+1],b=data[i+2],key=(r>>5)*64+(g>>5)*8+(b>>5);
+    let a=buckets.get(key);if(!a){a=[];buckets.set(key,a);}a.push([r,g,b]);
+  }
+  let largest=[];for(const a of buckets.values())if(a.length>largest.length)largest=a;
+  if(!largest.length)throw new Error('This image is too small to scan.');
+  const center=[0,1,2].map(c=>median(largest.map(p=>p[c]))),samples=[];
+  // Include neighboring shades of the dominant edge color; a brick at one
+  // edge should not redefine the whole background.
+  for(const a of buckets.values())for(const rgb of a)if(distance(rgb,center)<35)samples.push(rgb);
+  const color=[0,1,2].map(c=>median(samples.map(p=>p[c])));
+  const deviations=samples.map(p=>distance(p,color));
+  return{color,noise:median(deviations),samples:samples.length};
+}
+function morph(mask,w,h,dilate){
+  const out=new Uint8Array(mask.length);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    let value=dilate?0:1;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const m=mask[(y+dy)*w+x+dx];if(dilate)value|=m;else value&=m;
+    }
+    out[y*w+x]=value;
+  }
+  return out;
+}
+function cleanMask(mask,w,h){
+  // Close small gaps, then remove isolated pixel noise. Large holes inside
+  // studs remain acceptable; they are included by the hull geometry.
+  return morph(morph(morph(morph(mask,w,h,true),w,h,false),w,h,false),w,h,true);
+}
+function cross(a,b,c){return(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);}
+function hull(points){
+  const sorted=points.slice().sort((a,b)=>a.x-b.x||a.y-b.y);if(sorted.length<3)return sorted;
+  const lo=[],hi=[];
+  for(const p of sorted){while(lo.length>1&&cross(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p);}
+  for(let i=sorted.length-1;i>=0;i--){const p=sorted[i];while(hi.length>1&&cross(hi.at(-2),hi.at(-1),p)<=0)hi.pop();hi.push(p);}
+  lo.pop();hi.pop();return lo.concat(hi);
+}
+function rectangle(points){
+  let best=null;
+  for(let k=0;k<points.length;k++){
+    const p=points[k],q=points[(k+1)%points.length],angle=Math.atan2(q.y-p.y,q.x-p.x),co=Math.cos(angle),si=Math.sin(angle);
+    let minU=Infinity,maxU=-Infinity,minV=Infinity,maxV=-Infinity;
+    for(const r of points){const u=r.x*co+r.y*si,v=-r.x*si+r.y*co;minU=Math.min(minU,u);maxU=Math.max(maxU,u);minV=Math.min(minV,v);maxV=Math.max(maxV,v);}
+    const width=maxU-minU+1,height=maxV-minV+1,area=width*height;
+    if(!best||area<best.area)best={width,height,area,angle,co,si,minU,minV,corners:[[minU,minV],[maxU,minV],[maxU,maxV],[minU,maxV]].map(([u,v])=>({x:u*co-v*si,y:u*si+v*co}))};
+  }
+  return best;
+}
+function sample(image,x,y){
+  x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=image.width||y>=image.height)return null;
+  const i=(y*image.width+x)*4;return[image.data[i],image.data[i+1],image.data[i+2]];
+}
+function projectedSample(image,box,u,v){return sample(image,u*box.co-v*box.si,u*box.si+v*box.co);}
+function ringEvidence(image,box,u,v,rx,ry){
+  if(rx<2.2||ry<2.2)return 0;
+  const responses=[];
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,co=Math.cos(a),si=Math.sin(a);
+    const inner=projectedSample(image,box,u+rx*.83*co,v+ry*.83*si),outer=projectedSample(image,box,u+rx*1.19*co,v+ry*1.19*si);
+    if(inner&&outer)responses.push(distance(inner,outer));
+  }
+  // Median resists a single strong specular highlight or adjacent shadow.
+  return median(responses);
+}
+function studGridEvidence(image,box,part){
+  const along=box.width>=box.height;
+  const columns=along?part.length:part.width,rows=along?part.width:part.length;
+  const pitchU=box.width/columns,pitchV=box.height/rows;
+  const scores=[];
+  for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+    const u=box.minU+(col+.5)*pitchU,v=box.minV+(row+.5)*pitchV;
+    let best=0;
+    for(const du of [-.065,0,.065])for(const dv of [-.065,0,.065]){
+      best=Math.max(best,ringEvidence(image,box,u+du*pitchU,v+dv*pitchV,pitchU*.29,pitchV*.29));
+    }
+    scores.push(best);
+  }
+  return{mean:scores.reduce((a,b)=>a+b,0)/scores.length,median:median(scores.slice()),visible:scores.filter(s=>s>=9).length,expected:scores.length,minPitch:Math.min(pitchU,pitchV)};
+}
+function chooseCandidates(image,box,rectangularity,clipped,options){
+  const short=Math.min(box.width,box.height),long=Math.max(box.width,box.height),ratio=long/short;
+  const candidates=SCAN_PARTS.map(part=>{
+    const shapeError=Math.abs(Math.log(ratio/(part.length/part.width)));
+    if(shapeError>.28)return null;
+    const grid=studGridEvidence(image,box,part);
+    return{...part,shapeError,grid,rank:grid.mean-shapeError*28};
+  }).filter(Boolean).sort((a,b)=>b.rank-a.rank);
+  // There is no absolute scale from an uncalibrated silhouette. The rule below
+  // requires a matching stud-grid signature, not merely an aspect ratio.
+  const best=candidates[0],runner=candidates[1];let part=null,reason;
+  if(clipped)reason='Piece reaches the image edge. Move it fully into view.';
+  else if(rectangularity<.82)reason='Irregular outline: separate touching pieces or choose the type manually.';
+  else if(!best)reason='This outline does not match the supported rectangular brick footprints.';
+  else if(best.grid.minPitch<11)reason='Studs are too small in the photo. Move the webcam closer or choose the type.';
+  else if(best.shapeError>.16)reason='The piece is angled or its footprint is uncertain. Choose its type.';
+  else if(best.grid.mean<14||best.grid.median<11||best.grid.visible<Math.ceil(best.grid.expected*.75))reason='The visible studs do not establish a clear size. Choose the type or retake closer.';
+  else if(runner&&best.rank-runner.rank<5)reason='Two supported sizes look similar. Choose the correct size.';
+  else{
+    part=SCAN_PARTS.find(p=>p.id===best.id);
+    reason=`Suggested from ${best.width} × ${best.length} footprint and visible stud pattern; full-height brick assumed.`;
+  }
+  // A developer can provide a known scale, but the normal UI does not need it.
+  // This remains a footprint match, never an independent height measurement.
+  if(Number.isFinite(options.pixelsPerStud)&&options.pixelsPerStud>2&&!clipped&&rectangularity>=.8){
+    const width=Math.round(short/options.pixelsPerStud),length=Math.round(long/options.pixelsPerStud);
+    const scaled=SCAN_PARTS.find(p=>p.width===width&&p.length===length);
+    if(scaled&&Math.abs(short/options.pixelsPerStud-width)<.16&&Math.abs(long/options.pixelsPerStud-length)<.16){part=scaled;reason='Footprint matches the supplied scale; full-height brick assumed.';}
+  }
+  return{part,candidates:candidates.map(({id,name,width,length})=>({id,name,width,length})),reason,evidence:best?{method:'aspect + stud-ring rules',expectedStuds:best.grid.expected,studRingsFound:best.grid.visible,studDetailPixels:Math.round(best.grid.minPitch),rectangularity:Math.round(rectangularity*100)/100}: {method:'outline only',rectangularity:Math.round(rectangularity*100)/100}};
+}
+function broadColor(values){
+  const rgb=[0,1,2].map(c=>Math.round(median(values.map(v=>v[c]))));
+  const [r,g,b]=rgb.map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min,s=max?delta/max:0;
+  let hue=0;if(delta){if(max===r)hue=((g-b)/delta)%6;else if(max===g)hue=(b-r)/delta+2;else hue=(r-g)/delta+4;hue=(hue*60+360)%360;}
+  let name;
+  if(max<.20)name='Black';
+  else if(s<.17)name=max>.84?'White':max>.61?'Light gray':'Gray';
+  else if(hue<15||hue>=345)name=max<.45?'Dark red':'Red';
+  else if(hue<45)name=max<.62?'Brown':'Orange';
+  else if(hue<75)name=max<.55?'Brown':'Yellow';
+  else if(hue<165)name='Green';
+  else if(hue<205)name='Teal';
+  else if(hue<255)name='Blue';
+  else if(hue<300)name='Purple';
+  else name='Pink';
+  return{name,rgb,hex:'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('')};
+}
+function scanImage(imageData, options={}){
+  if(!imageData||!Number.isInteger(imageData.width)||!Number.isInteger(imageData.height)||imageData.width<32||imageData.height<32||!imageData.data||imageData.data.length<imageData.width*imageData.height*4)throw new Error('Choose a clear photo at least 32 pixels wide and tall.');
+  const image=resizeImage(imageData,1280),{width:w,height:h}=image,segmentation=blurForSegmentation(image),data=segmentation.data,bg=backgroundColor(segmentation);
+  // Estimate the table from a smoothed image so carpet fibers do not inflate
+  // the noise estimate and force the foreground threshold too high.
+  const threshold=clamp(Number(options.threshold)||Math.max(24,bg.noise*2.5+12),18,72),raw=new Uint8Array(w*h);
+  let foreground=0;
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+    const i=(y*w+x)*4,rgb=[data[i],data[i+1],data[i+2]];
+    // Ignore mild neutral darkening of the table from soft shadows. Chroma
+    // changes or strong contrast still count; a contrasting surface is needed.
+    const dr=rgb[0]-bg.color[0],dg=rgb[1]-bg.color[1],db=rgb[2]-bg.color[2];
+    const neutralShadow=dr<0&&dg<0&&db<0&&Math.max(dr,dg,db)-Math.min(dr,dg,db)<13&&Math.max(-dr,-dg,-db)<45;
+    if(distance(rgb,bg.color)>threshold&&!neutralShadow){raw[y*w+x]=1;foreground++;}
+  }
+  if(foreground>w*h*.68)throw new Error('The background is too busy or fills too little of the photo. Use a plain contrasting surface with clear edges.');
+  const mask=cleanMask(raw,w,h),seen=new Uint8Array(mask.length),queue=new Int32Array(mask.length),pieces=[];
+  const minArea=Math.max(180,w*h*.00018);let skippedLarge=0,truncated=false;
+  for(let start=0;start<mask.length;start++){
+    if(!mask[start]||seen[start])continue;
+    let head=0,tail=0,area=0,minX=w,minY=h,maxX=0,maxY=0;const boundary=[],colors=[];queue[tail++]=start;seen[start]=1;
+    while(head<tail){
+      const i=queue[head++],x=i%w,y=Math.floor(i/w);area++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+      if(area%11===0&&colors.length<1600){const p=i*4;colors.push([data[p],data[p+1],data[p+2]]);}
+      let edge=false;
+      for(const [nx,ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+        if(nx<0||ny<0||nx>=w||ny>=h){edge=true;continue;}
+        const j=ny*w+nx;if(!mask[j]){edge=true;continue;}if(!seen[j]){seen[j]=1;queue[tail++]=j;}
+      }
+      if(edge)boundary.push({x,y});
+    }
+    if(area<minArea||boundary.length<4)continue;
+    if(area>w*h*.25){skippedLarge++;continue;}
+    if(pieces.length>=100){truncated=true;break;}
+    const box=rectangle(hull(boundary));if(!box||Math.min(box.width,box.height)<6)continue;
+    const clipped=minX<=3||minY<=3||maxX>=w-4||maxY>=h-4;
+    const rectangularity=Math.min(1,area/box.area),choice=chooseCandidates(image,box,rectangularity,clipped,{...options,pixelsPerStud:Number.isFinite(options.pixelsPerStud)?options.pixelsPerStud*image.scale:undefined}),color=broadColor(colors.length?colors:[[image.data[start*4],image.data[start*4+1],image.data[start*4+2]]]);
+    const s=image.scale;
+    pieces.push({index:pieces.length+1,part:choice.part,candidates:choice.candidates,color:color.name,colorHex:color.hex,reason:choice.reason,evidence:choice.evidence,
+      box:{width:box.width/s,height:box.height/s,area:box.area/(s*s),corners:box.corners.map(p=>({x:p.x/s,y:p.y/s}))},
+      bounds:{x:minX/s,y:minY/s,width:(maxX-minX+1)/s,height:(maxY-minY+1)/s},
+      heightSource:'not measured; supported identities assume full-height rectangular bricks',
+      colorSource:'approximate image color, not a verified official LEGO shade'});
+  }
+  return{pieces,imageWidth:imageData.width,imageHeight:imageData.height,backgroundHex:'#'+bg.color.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),threshold,skippedLarge,truncated,
+    note:'Offline shape-and-stud matching supports 13 common full-height rectangular brick footprints. Height is not measured. Plate/tile inventory entries are manual classifications; specialty shapes still need manual entry. Use separated, studs-up pieces on a matte contrasting surface. A small pre-segmentation blur now reduces fine carpet texture, and the minimum candidate area is more conservative. This may also miss very small pieces; use a plain matte background for best results.'};
+}
+
+return {scanImage};
+})();
+const {generateBuild,toLDraw,instructionText}=(()=>{
+/* Inventory-bounded procedural brick scenes. Every upper brick is fully
+   supported by occupied studs immediately below. This is a geometry check,
+   not a prediction of clutch strength or a physical stability certification. */
+const BUILD_PARTS = [
+  { id: '3005', name: 'Brick 1 x 1', width: 1, length: 1 },
+  { id: '3004', name: 'Brick 1 x 2', width: 1, length: 2 },
+  { id: '3622', name: 'Brick 1 x 3', width: 1, length: 3 },
+  { id: '3010', name: 'Brick 1 x 4', width: 1, length: 4 },
+  { id: '3009', name: 'Brick 1 x 6', width: 1, length: 6 },
+  { id: '3008', name: 'Brick 1 x 8', width: 1, length: 8 },
+  { id: '3003', name: 'Brick 2 x 2', width: 2, length: 2 },
+  { id: '3002', name: 'Brick 2 x 3', width: 2, length: 3 },
+  { id: '3001', name: 'Brick 2 x 4', width: 2, length: 4 },
+  { id: '2456', name: 'Brick 2 x 6', width: 2, length: 6 },
+  { id: '3007', name: 'Brick 2 x 8', width: 2, length: 8 },
+  { id: '3006', name: 'Brick 2 x 10', width: 2, length: 10 },
+  { id: '6112', name: 'Brick 2 x 12', width: 2, length: 12 }
+];
+const PART_BY_ID = new Map(BUILD_PARTS.map(p => [p.id, p]));
+const CAPS = { small: 120, medium: 600, large: 2000 };
+const THEMES = {
+  castle: { title: 'Citadel', noun: 'courtyard fortress', levels: 16 },
+  'space-base': { title: 'Outpost', noun: 'modular research base', levels: 18 },
+  skyline: { title: 'Skyline', noun: 'stepped city scene', levels: 21 }
+};
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+function seedNumber(value) { let h = 2166136261; for (const c of String(value)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function randomFor(seed) { let s = seedNumber(seed); return () => { s += 0x6D2B79F5; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function colorKey(color) { return typeof color === 'number' || typeof color === 'string' ? String(color) : ''; }
+function inventoryRows(inventory) {
+  const map = new Map();
+  for (const row of Array.isArray(inventory) ? inventory : []) {
+    const quantity = Number(row?.quantity), id = String(row?.id ?? '');
+    if (!id || !Number.isSafeInteger(quantity) || quantity <= 0) continue;
+    const color = typeof row.color === 'string' || typeof row.color === 'number' ? row.color : undefined;
+    const key = id + '|' + colorKey(color);
+    const previous = map.get(key);
+    if (previous) previous.quantity = Math.min(Number.MAX_SAFE_INTEGER, previous.quantity + quantity);
+    else map.set(key, { id, name: PART_BY_ID.get(id)?.name || String(row.name || ('Part ' + id)), quantity, ...(color !== undefined ? { color } : {}), key });
+  }
+  return [...map.values()];
+}
+function inRect(x, y, r) { return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.l; }
+function centeredRect(W, L, w, l) { return { x: Math.floor((W - w) / 2), y: Math.floor((L - l) / 2), w, l }; }
+function themeShape(theme, W, L, H, rng) {
+  const foundation = 2;
+  if (theme === 'castle') {
+    const tower = clamp(Math.floor(Math.min(W, L) / 4), 2, 6);
+    const wall = Math.min(2, tower), wallTop = Math.max(4, Math.floor(H * .58));
+    const towers = [{x:0,y:0,w:tower,l:tower},{x:W-tower,y:0,w:tower,l:tower},{x:0,y:L-tower,w:tower,l:tower},{x:W-tower,y:L-tower,w:tower,l:tower}];
+    const keep = centeredRect(W, L, Math.max(2, Math.floor(W * .28)), Math.max(2, Math.floor(L * .28)));
+    const gateWidth = Math.max(2, Math.floor(W * .18)), gateX = Math.floor((W - gateWidth) / 2);
+    return (x,y,z) => {
+      if (z < foundation) return true;
+      if (towers.some(r => inRect(x,y,r))) return z < H && (z < H-1 || (x+y)%3 !== 1);
+      if (inRect(x,y,keep)) return z < Math.floor(H*.78);
+      const perimeter = x < wall || x >= W-wall || y < wall || y >= L-wall;
+      const entrance = y >= L-wall && x >= gateX && x < gateX+gateWidth;
+      if (!perimeter || entrance || z >= wallTop) return false;
+      return z < wallTop-1 || (x < wall || x >= W-wall ? y : x)%4 < 2;
+    };
+  }
+  if (theme === 'space-base') {
+    const central = centeredRect(W,L,Math.max(2,Math.floor(W*.33)),Math.max(2,Math.floor(L*.34)));
+    const podW=Math.max(2,Math.floor(W*.23)),podL=Math.max(2,Math.floor(L*.23));
+    const pods=[{x:1,y:1,w:podW,l:podL},{x:W-podW-1,y:1,w:podW,l:podL},{x:1,y:L-podL-1,w:podW,l:podL},{x:W-podW-1,y:L-podL-1,w:podW,l:podL}];
+    const heights=pods.map(()=>Math.max(4,Math.floor(H*(.35+rng()*.3))));
+    const axisX=Math.floor(W/2),axisY=Math.floor(L/2);
+    return(x,y,z)=>{
+      if(z<foundation)return true;
+      if(inRect(x,y,central)){
+        const shrink=z>H*.65?Math.min(2,Math.floor((z-H*.65)/3)):0;
+        return z<H&&x>=central.x+shrink&&x<central.x+central.w-shrink&&y>=central.y+shrink&&y<central.y+central.l-shrink;
+      }
+      for(let i=0;i<pods.length;i++)if(inRect(x,y,pods[i]))return z<heights[i];
+      return z<4&&(Math.abs(x-axisX)<1||Math.abs(y-axisY)<1);
+    };
+  }
+  const buildings=[];
+  const columns=W>=12?3:2,rows=2;
+  for(let gy=0;gy<rows;gy++)for(let gx=0;gx<columns;gx++){
+    const slotW=Math.floor(W/columns),slotL=Math.floor(L/rows);
+    const w=Math.max(1,slotW-2),l=Math.max(1,slotL-2);
+    buildings.push({x:gx*slotW+1,y:gy*slotL+1,w,l,h:Math.max(4,Math.floor(H*(.42+rng()*.58)))});
+  }
+  return(x,y,z)=>{
+    if(z<foundation)return true;
+    for(const b of buildings)if(inRect(x,y,b)){
+      const shrink=z>b.h*.7&&Math.min(b.w,b.l)>3?1:0;
+      return z<b.h&&x>=b.x+shrink&&x<b.x+b.w-shrink&&y>=b.y+shrink&&y<b.y+b.l-shrink;
+    }
+    return false;
+  };
+}
+function rowOrder(length, shifted, reverse) {
+  const values=Array.from({length},(_,i)=>(i+(shifted?1:0))%length);
+  return reverse?values.reverse():values;
+}
+function countComponents(parents) {
+  const roots=new Set();
+  const find=n=>{while(parents[n]!==n){parents[n]=parents[parents[n]];n=parents[n];}return n;};
+  for(let i=0;i<parents.length;i++)roots.add(find(i));
+  return {count:roots.size,find};
+}
+function generateBuild(inventory, options = {}) {
+  const theme=THEMES[options.theme]?options.theme:'castle';
+  const size=CAPS[options.size]?options.size:'medium';
+  const seed=options.seed===undefined?String(Date.now()):String(options.seed);
+  const rng=randomFor(seed),original=inventoryRows(inventory);
+  const pool=original.filter(row=>PART_BY_ID.has(row.id)).map(row=>({...row,remaining:row.quantity,part:PART_BY_ID.get(row.id)}));
+  const available=pool.reduce((s,p)=>Math.min(10000000,s+p.quantity),0);
+  if(!available)throw new Error('Add supported rectangular full-height bricks to your inventory first.');
+  const requested=Number.isFinite(Number(options.maxPieces))?Math.floor(Number(options.maxPieces)):CAPS[size];
+  const cap=Math.max(1,Math.min(available,CAPS[size],2000,requested));
+  const estimatedArea=pool.reduce((s,p)=>s+Math.min(p.quantity,cap)*p.part.width*p.part.length,0)/Math.max(1,pool.reduce((s,p)=>s+Math.min(p.quantity,cap),0));
+  const H=clamp(Math.round(Math.sqrt(cap)*.7),4,THEMES[theme].levels);
+  const area=Math.max(16,Math.round(cap*estimatedArea/(2+H*.24)));
+  const W=clamp(2*Math.round(Math.sqrt(area*(.92+rng()*.25))/2),4,48);
+  const L=clamp(2*Math.round(area/W/2),4,48);
+  const shape=themeShape(theme,W,L,H,rng),placements=[],parents=[];
+  const layers=[],usage=new Map();
+  const find=n=>{while(parents[n]!==n){parents[n]=parents[parents[n]];n=parents[n];}return n;};
+  const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parents[b]=a;};
+  for(let z=0;z<H&&placements.length<cap;z++){
+    const current=new Int32Array(W*L);current.fill(-1);
+    const below=z?layers[z-1]:null;
+    const ys=rowOrder(L,z===1,z>1&&z%3===0),xs=rowOrder(W,z===1,z>1&&z%2===0);
+    let placedOnLayer=0;
+    for(const y of ys)for(const x of xs){
+      if(placements.length>=cap||current[y*W+x]!==-1||!shape(x,y,z))continue;
+      let best=null;
+      for(const bucket of pool){
+        if(bucket.remaining<=0)continue;
+        const part=bucket.part;
+        const orientations=part.width===part.length?[[part.width,part.length]]:[[part.width,part.length],[part.length,part.width]];
+        for(const [w,l] of orientations){
+          if(x+w>W||y+l>L)continue;
+          let fits=true;const supports=new Set();
+          for(let yy=y;yy<y+l&&fits;yy++)for(let xx=x;xx<x+w;xx++){
+            const index=yy*W+xx;
+            if(current[index]!==-1||!shape(xx,yy,z)||(below&&below[index]===-1)){fits=false;break;}
+            if(below)supports.add(below[index]);
+          }
+          if(!fits)continue;
+          const roots=new Set([...supports].map(find));
+          const score=w*l*50+roots.size*180+supports.size*12+(z%2===0?w:l)*.15+rng()*.05;
+          if(!best||score>best.score)best={bucket,w,l,supports,score};
+        }
+      }
+      if(!best)continue;
+      const index=placements.length,{bucket,w,l,supports}=best;
+      const p={id:bucket.id,name:bucket.name,x,y,z,width:w,length:l,index,number:index+1,...(bucket.color!==undefined?{color:bucket.color}:{})};
+      placements.push(p);parents.push(index);bucket.remaining--;
+      for(const support of supports)union(index,support);
+      for(let yy=y;yy<y+l;yy++)for(let xx=x;xx<x+w;xx++)current[yy*W+xx]=index;
+      usage.set(bucket.key,(usage.get(bucket.key)||0)+1);placedOnLayer++;
+    }
+    if(!placedOnLayer)break;
+    layers.push(current);
+  }
+  if(!placements.length)throw new Error('The current collection cannot fit this scene. Try a different size or theme.');
+  const components=countComponents(parents),rootToNumber=new Map();
+  for(const p of placements){const root=components.find(p.index);if(!rootToNumber.has(root))rootToNumber.set(root,rootToNumber.size+1);p.module=rootToNumber.get(root);}
+  const dimensions={width:Math.max(...placements.map(p=>p.x+p.width)),length:Math.max(...placements.map(p=>p.y+p.length)),height:Math.max(...placements.map(p=>p.z+1))};
+  const partsUsed=original.map(row=>({...row,quantity:usage.get(row.key)||0})).filter(row=>row.quantity>0).map(({key,...row})=>row);
+  const unused=original.map(row=>({...row,quantity:row.quantity-(usage.get(row.key)||0)})).filter(row=>row.quantity>0).map(({key,...row})=>row);
+  const steps=[];
+  for(let layer=0;layer<dimensions.height;layer++){
+    const group=placements.filter(p=>p.z===layer);
+    for(let offset=0;offset<group.length;offset+=6){const bricks=group.slice(offset,offset+6);steps.push({index:steps.length,number:steps.length+1,layer,layerNumber:layer+1,placements:bricks.map(p=>p.index),text:`Layer ${layer+1}: place bricks ${bricks[0].number}–${bricks.at(-1).number} at the marked stud positions.`});}
+  }
+  const suffix=seedNumber(seed).toString(36).slice(-4).toUpperCase();
+  const notes=[
+    'Experimental procedural design. Physical stability and instructions have not been validated by an actual build.',
+    'Uses only the supported rectangular full-height brick inventory. Color is preserved when supplied; unknown color remains unspecified.',
+    'Every upper brick has a fully occupied footprint directly below it. This does not model clutch strength, handling loads, or tolerance.',
+    components.count>1?`Arrange ${components.count} separate stud-connected module${components.count===1?'':'s'} together on a flat display surface; they do not all join into one assembly.`:'The design is one stud-connected assembly in this geometry model.',
+    'The result is generated procedurally for this inventory; global originality or uniqueness is not guaranteed.'
+  ];
+  return {name:`${THEMES[theme].title} ${suffix}`,theme,size,seed,description:`An inventory-shaped ${THEMES[theme].noun}.`,placements,steps,partsUsed,unused,dimensions,dimensionsMM:{width:dimensions.width*8,length:dimensions.length*8,bodyHeight:dimensions.height*9.6},piecesUsed:placements.length,piecesAvailable:available,maxPieces:cap,connected:components.count===1,modules:components.count,note:notes[0],notes,physicallyVerified:false,generatedAt:new Date().toISOString()};
+}
+const LDRAW_COLORS={black:0,blue:1,green:2,'dark turquoise':3,teal:3,red:4,'dark red':320,'dark pink':5,brown:6,gray:7,'light gray':7,'dark gray':8,'light blue':9,'bright green':10,'light turquoise':11,'salmon':12,pink:13,yellow:14,white:15,'light bluish gray':71,'dark bluish gray':72,orange:25,'reddish brown':70,purple:22,tan:19};
+function ldrawColor(color){if(Number.isInteger(color)&&color>=0)return color;const name=String(color??'').toLowerCase().trim();if(LDRAW_COLORS[name]!==undefined)return LDRAW_COLORS[name];if(/^#[0-9a-f]{6}$/i.test(name))return'0x2'+name.slice(1).toUpperCase();return 16;}
+function toLDraw(build){
+  if(!Array.isArray(build?.placements))throw new Error('Generate a build first.');
+  const clean=s=>String(s).replace(/[\r\n]/g,' ');
+  const lines=[`0 ${clean(build.name||'Brick Scan Original')}`,'0 Name: brick-scan-display.ldr','0 Author: Brick Scan procedural generator','0 !CATEGORY Model','0 Experimental design; not physically verified.','0 Units: 20 LDU per stud; 24 LDU per full-height brick.','0 Referenced parts use the installed LDraw parts library; no library part geometry is bundled.'];
+  let lastStep=-1;const stepFor=new Map();for(const step of build.steps||[])for(const index of step.placements)stepFor.set(index,step.number);
+  for(const p of build.placements){
+    const step=stepFor.get(p.index)||1;if(step!==lastStep){if(lastStep!==-1)lines.push('0 STEP');lines.push(`0 Step ${step}: layer ${p.z+1}`);lastStep=step;}
+    const part=PART_BY_ID.get(p.id);if(!part)continue;
+    // Official DAT bricks have their LONG dimension on X, their short one on Z,
+    // and their top body plane at local Y=0 with bottom at Y=24.
+    const identity=p.width===part.length&&p.length===part.width;
+    const matrix=identity?'1 0 0 0 1 0 0 0 1':'0 0 1 0 1 0 -1 0 0';
+    lines.push(`1 ${ldrawColor(p.color)} ${(p.x+p.width/2)*20} ${-(p.z+1)*24} ${(p.y+p.length/2)*20} ${matrix} ${p.id}.dat`);
+  }
+  lines.push('0 STEP');return lines.join('\r\n')+'\r\n';
+}
+function instructionText(build){
+  if(!Array.isArray(build?.placements))throw new Error('Generate a build first.');
+  const lines=[build.name,'',build.description,`${build.piecesUsed} bricks; footprint ${build.dimensions.width} × ${build.dimensions.length} studs; ${build.dimensions.height} full-brick layers.`,'','Experimental instructions: physical assembly has not been verified.','Coordinates start at the front-left corner of the base. X runs right; Y runs back. The lowest layer is layer 1.','Each brick occupies the listed whole-stud rectangle. Width follows X; length follows Y.','Place numbered bricks in order. Do not force connections. Separate module numbers are arranged together on a flat surface, not necessarily joined.','','PARTS USED'];
+  for(const row of build.partsUsed)lines.push(`${row.quantity} × ${row.name} (${row.id})${row.color!==undefined?' · '+row.color:''}`);
+  lines.push('','BUILD STEPS');
+  for(const step of build.steps){lines.push('',`Step ${step.number} — layer ${step.layerNumber}`);for(const index of step.placements){const p=build.placements[index];lines.push(`  #${p.number}: ${p.name} (${p.id}), X=${p.x}, Y=${p.y}; footprint ${p.width} × ${p.length} studs; module ${p.module}${p.color!==undefined?'; color '+p.color:''}.`);}}
+  lines.push('','NOTES',...build.notes.map(note=>'• '+note));return lines.join('\n');
+}
+
+return {generateBuild,toLDraw,instructionText};
+})();
+const RENDERER_SOURCE="(()=>{\n// Small dependency-free orthographic renderer. Placements use stud coordinates;\n// z is a count of full-height brick layers (1.2 stud units per layer).\nconst DISPLAY_COLORS={Red:'#bf3b48','Dark red':'#782c3c',Blue:'#3876c8',Green:'#2d9b72',Yellow:'#efd059',Black:'#333b50',White:'#e3e9ed',Gray:'#8295ad','Light gray':'#b6c4d2',Teal:'#249d9c',Orange:'#ec8c39',Brown:'#8c5a48',Pink:'#e89dba',Purple:'#936abf',Unknown:'#56c7c1'};\nfunction tint(hex,factor){const rgb=hex.replace('#','').match(/../g).map(v=>Math.max(0,Math.min(255,Math.round(parseInt(v,16)*factor))));return'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');}\nfunction createRenderer(canvas){\n const ctx=canvas.getContext('2d');let angle=.68,build=null,limit=0,zoom=1,dragging=false,lastX=0;\n function render(next=build,visible=limit){build=next;limit=visible;if(!build)return;\n  const dpr=Math.min(2,globalThis.devicePixelRatio||1),width=Math.max(320,Math.round(canvas.getBoundingClientRect().width||800)),height=Math.round(width*.63);\n  canvas.width=width*dpr;canvas.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='#0a1539';ctx.fillRect(0,0,width,height);\n  const all=build.placements,selected=all.slice(0,Math.min(visible,all.length));\n  if(!all.length)return;\n  const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x+p.width)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y+p.length)),maxZ=Math.max(...all.map(p=>p.z+1));\n  const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2,co=Math.cos(angle),si=Math.sin(angle);\n  const rotate=(x,y,z)=>{x-=centerX;y-=centerY;return{x:x*co-y*si,y:x*si+y*co,z:z*1.2};};\n  const bounds=[];for(const x of[minX,maxX])for(const y of[minY,maxY])for(const z of[0,maxZ]){const q=rotate(x,y,z);bounds.push({x:q.x,y:q.y*.48-q.z});}\n  const loX=Math.min(...bounds.map(p=>p.x)),hiX=Math.max(...bounds.map(p=>p.x)),loY=Math.min(...bounds.map(p=>p.y)),hiY=Math.max(...bounds.map(p=>p.y));\n  const scale=Math.min((width-52)/Math.max(1,hiX-loX),(height-50)/Math.max(1,hiY-loY))*zoom;\n  const project=q=>({x:width/2+(q.x-(loX+hiX)/2)*scale,y:height/2+(q.y*.48-q.z-(loY+hiY)/2)*scale});\n  ctx.strokeStyle='#87cefa14';ctx.lineWidth=1;\n  for(let i=-20;i<=20;i++){const a=project(rotate(centerX+i,centerY-20,0)),b=project(rotate(centerX+i,centerY+20,0));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}\n  const faces=[];\n  selected.forEach((p,index)=>{\n   const {x,y,z,width:w,length:l}=p,vertices=[[x,y,z],[x+w,y,z],[x+w,y+l,z],[x,y+l,z],[x,y,z+1],[x+w,y,z+1],[x+w,y+l,z+1],[x,y+l,z+1]].map(v=>rotate(...v));\n   const color=DISPLAY_COLORS[p.color]||DISPLAY_COLORS.Unknown;\n   [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]].forEach((ids,faceIndex)=>{\n    const points=ids.map(i=>vertices[i]);faces.push({points,depth:points.reduce((s,q)=>s+q.y+q.z*2,0)/4,color:tint(color,[.73,.82,.88,.78,1.13][faceIndex]),top:faceIndex===4,p,index});\n   });\n  });\n  faces.sort((a,b)=>a.depth-b.depth);\n  for(const face of faces){const points=face.points.map(project);ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=face.color;ctx.fill();ctx.strokeStyle=face.index===selected.length-1&&visible<all.length?'#e0ffff':'#0a15397a';ctx.lineWidth=face.index===selected.length-1&&visible<all.length?1.8:.7;ctx.stroke();\n   if(face.top&&scale>5&&selected.length<900){ctx.save();ctx.clip();ctx.fillStyle=tint(face.color,.9);ctx.strokeStyle='#0a153950';ctx.lineWidth=.6;for(let sx=0;sx<face.p.width;sx++)for(let sy=0;sy<face.p.length;sy++){const q=project(rotate(face.p.x+sx+.5,face.p.y+sy+.5,face.p.z+1.035));ctx.beginPath();ctx.ellipse(q.x,q.y,scale*.29,scale*.14,0,0,Math.PI*2);ctx.fill();ctx.stroke();}ctx.restore();}\n  }\n  ctx.fillStyle='#b0e0e6';ctx.font='12px system-ui';ctx.fillText('3D PREVIEW · '+selected.length+' / '+all.length+' bricks',16,height-15);\n }\n canvas.addEventListener('pointerdown',event=>{dragging=true;lastX=event.clientX;canvas.setPointerCapture?.(event.pointerId);});\n canvas.addEventListener('pointermove',event=>{if(!dragging)return;angle+=(event.clientX-lastX)*.012;lastX=event.clientX;render();});\n canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);\n return{render,rotate(delta){angle+=delta;render();},getAngle(){return angle;}};\n}\n\nreturn {createRenderer};\n})()";
+const {createRenderer}=(()=>{
+// Small dependency-free orthographic renderer. Placements use stud coordinates;
+// z is a count of full-height brick layers (1.2 stud units per layer).
+const DISPLAY_COLORS={Red:'#bf3b48','Dark red':'#782c3c',Blue:'#3876c8',Green:'#2d9b72',Yellow:'#efd059',Black:'#333b50',White:'#e3e9ed',Gray:'#8295ad','Light gray':'#b6c4d2',Teal:'#249d9c',Orange:'#ec8c39',Brown:'#8c5a48',Pink:'#e89dba',Purple:'#936abf',Unknown:'#56c7c1'};
+function tint(hex,factor){const rgb=hex.replace('#','').match(/../g).map(v=>Math.max(0,Math.min(255,Math.round(parseInt(v,16)*factor))));return'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');}
+function createRenderer(canvas){
+ const ctx=canvas.getContext('2d');let angle=.68,build=null,limit=0,zoom=1,dragging=false,lastX=0;
+ function render(next=build,visible=limit){build=next;limit=visible;if(!build)return;
+  const dpr=Math.min(2,globalThis.devicePixelRatio||1),width=Math.max(320,Math.round(canvas.getBoundingClientRect().width||800)),height=Math.round(width*.63);
+  canvas.width=width*dpr;canvas.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='#0a1539';ctx.fillRect(0,0,width,height);
+  const all=build.placements,selected=all.slice(0,Math.min(visible,all.length));
+  if(!all.length)return;
+  const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x+p.width)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y+p.length)),maxZ=Math.max(...all.map(p=>p.z+1));
+  const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2,co=Math.cos(angle),si=Math.sin(angle);
+  const rotate=(x,y,z)=>{x-=centerX;y-=centerY;return{x:x*co-y*si,y:x*si+y*co,z:z*1.2};};
+  const bounds=[];for(const x of[minX,maxX])for(const y of[minY,maxY])for(const z of[0,maxZ]){const q=rotate(x,y,z);bounds.push({x:q.x,y:q.y*.48-q.z});}
+  const loX=Math.min(...bounds.map(p=>p.x)),hiX=Math.max(...bounds.map(p=>p.x)),loY=Math.min(...bounds.map(p=>p.y)),hiY=Math.max(...bounds.map(p=>p.y));
+  const scale=Math.min((width-52)/Math.max(1,hiX-loX),(height-50)/Math.max(1,hiY-loY))*zoom;
+  const project=q=>({x:width/2+(q.x-(loX+hiX)/2)*scale,y:height/2+(q.y*.48-q.z-(loY+hiY)/2)*scale});
+  ctx.strokeStyle='#87cefa14';ctx.lineWidth=1;
+  for(let i=-20;i<=20;i++){const a=project(rotate(centerX+i,centerY-20,0)),b=project(rotate(centerX+i,centerY+20,0));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  const faces=[];
+  selected.forEach((p,index)=>{
+   const {x,y,z,width:w,length:l}=p,vertices=[[x,y,z],[x+w,y,z],[x+w,y+l,z],[x,y+l,z],[x,y,z+1],[x+w,y,z+1],[x+w,y+l,z+1],[x,y+l,z+1]].map(v=>rotate(...v));
+   const color=DISPLAY_COLORS[p.color]||DISPLAY_COLORS.Unknown;
+   [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]].forEach((ids,faceIndex)=>{
+    const points=ids.map(i=>vertices[i]);faces.push({points,depth:points.reduce((s,q)=>s+q.y+q.z*2,0)/4,color:tint(color,[.73,.82,.88,.78,1.13][faceIndex]),top:faceIndex===4,p,index});
+   });
+  });
+  faces.sort((a,b)=>a.depth-b.depth);
+  for(const face of faces){const points=face.points.map(project);ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=face.color;ctx.fill();ctx.strokeStyle=face.index===selected.length-1&&visible<all.length?'#e0ffff':'#0a15397a';ctx.lineWidth=face.index===selected.length-1&&visible<all.length?1.8:.7;ctx.stroke();
+   if(face.top&&scale>5&&selected.length<900){ctx.save();ctx.clip();ctx.fillStyle=tint(face.color,.9);ctx.strokeStyle='#0a153950';ctx.lineWidth=.6;for(let sx=0;sx<face.p.width;sx++)for(let sy=0;sy<face.p.length;sy++){const q=project(rotate(face.p.x+sx+.5,face.p.y+sy+.5,face.p.z+1.035));ctx.beginPath();ctx.ellipse(q.x,q.y,scale*.29,scale*.14,0,0,Math.PI*2);ctx.fill();ctx.stroke();}ctx.restore();}
+  }
+  ctx.fillStyle='#b0e0e6';ctx.font='12px system-ui';ctx.fillText('3D PREVIEW · '+selected.length+' / '+all.length+' bricks',16,height-15);
+ }
+ canvas.addEventListener('pointerdown',event=>{dragging=true;lastX=event.clientX;canvas.setPointerCapture?.(event.pointerId);});
+ canvas.addEventListener('pointermove',event=>{if(!dragging)return;angle+=(event.clientX-lastX)*.012;lastX=event.clientX;render();});
+ canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+ return{render,rotate(delta){angle+=delta;render();},getAngle(){return angle;}};
+}
+
+return {createRenderer};
+})();
+// RENDERER_SOURCE is supplied by the standalone-app bundler. It is a string
+// containing a trusted JavaScript expression that returns { createRenderer }.
+function instructionEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function instructionJSON(value) {
+  return JSON.stringify(value).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+}
+function fallbackInstructionText(build) {
+  const lines=[build.name||'Brick Scan display build','Experimental instructions; physical stability and assembly have not been validated.','Coordinates are whole studs. Columns run right, rows run back, and the bottom layer is layer 1.',''];
+  for(const p of build.placements)lines.push(`#${p.number??p.index+1}: ${p.name||('Part '+p.id)} (${p.id}); layer ${p.z+1}; columns ${p.x+1}–${p.x+p.width}; rows ${p.y+1}–${p.y+p.length}; ${p.width} studs across × ${p.length} studs back; module ${p.module||1}.`);
+  return lines.join('\n');
+}
+function makeInstructionsDocument(build) {
+  if(!Array.isArray(build?.placements)||!build.placements.length)throw new Error('Generate a build before downloading instructions.');
+  if(typeof RENDERER_SOURCE!=='string')throw new Error('The standalone renderer source is not available.');
+  const count=build.placements.length,name=instructionEscape(build.name||'Your brick display build');
+  const text=fallbackInstructionText(build);
+  const parts=(build.partsUsed||[]).map(p=>`<tr><td>${instructionEscape(p.name||('Part '+p.id))}<span class="part-id">${instructionEscape(p.id)}</span></td><td>${instructionEscape(p.color??'Unspecified')}</td><td class="quantity">${instructionEscape(p.quantity)}</td></tr>`).join('');
+  const disconnected=Number(build.modules)>1?`<p class="module-note">This design contains ${instructionEscape(build.modules)} separate stud-connected modules. Arrange them on a flat surface as shown; they are not all joined into one assembly.</p>`:'<p class="module-note">The geometry model is one stud-connected assembly. This does not establish physical stability.</p>';
+  const data=instructionJSON(build),renderer=instructionJSON(RENDERER_SOURCE);
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10133f"><title>${name} · Build instructions</title>
+<style>
+:root{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;color:#e0ffff;background:#0b1038}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 100% 0,#00808030,transparent 50%),#0b1038}main{max-width:1050px;padding:28px 24px 42px;margin:auto}header{padding:25px 28px;border:1px solid #4169e1;border-radius:20px;background:linear-gradient(110deg,#191970,#173b81 65%,#006d74)}.eyebrow{font-size:.8rem;letter-spacing:.1em;color:#98fb98;font-weight:700}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.12;letter-spacing:-.04em;margin:16px 0 12px}h2{font-size:1.2rem;margin:0 0 12px}p{color:#c1dce9;line-height:1.6;margin:10px 0}.subtitle{margin-bottom:0}.warning{border-left:4px solid #87cefa;padding:12px 16px;background:#132652;border-radius:8px;margin:18px 0}.warning p{margin:0}.module-note{font-size:.9rem}#model{width:100%;height:auto;display:block;background:#0a1539;touch-action:pan-y;border:1px solid #20b2aa;border-radius:16px;margin-top:22px}.hint{font-size:.875rem;color:#b0e0e6;margin:9px 0 16px}.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:14px 0}button{font:inherit;font-size:.95rem;min-height:46px;padding:11px 16px;background:#1a2d63;border:1px solid #4169e1;border-radius:10px;color:#e0ffff;cursor:pointer}button:hover:not(:disabled){border-color:#7fffd4;background:#254481}button:disabled{opacity:.4;cursor:default}.primary{background:#7fffd4;color:#11134f;border-color:#7fffd4;font-weight:650}.primary:hover:not(:disabled){background:#98fb98;color:#11134f}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #98fb98;outline-offset:3px}.slider-label{display:flex;justify-content:space-between;gap:12px;margin-top:20px;color:#b0e0e6}input[type=range]{width:100%;accent-color:#7fffd4;min-height:36px;margin:6px 0}.readout{border:1px solid #31568a;background:#142354;padding:20px;border-radius:14px;margin:12px 0 24px}.readout strong{display:block;font-size:1.1rem;color:#e0ffff}.readout p{margin:8px 0 0}.coordinate-note{font-size:.875rem;border-top:1px solid #31568a;padding-top:12px;margin-top:12px!important}.mini{font-size:.875rem;color:#b0e0e6}.parts{padding:20px;background:#142354;border:1px solid #31568a;border-radius:14px;margin:20px 0}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:11px 8px;border-bottom:1px solid #31568a;vertical-align:top}th{font-size:.875rem;color:#b0e0e6;font-weight:600}td{font-size:.95rem;overflow-wrap:anywhere}.quantity{text-align:right;font-variant-numeric:tabular-nums}.part-id{display:block;font-size:.8rem;color:#b0e0e6;margin-top:3px}details{border-top:1px solid #31568a;padding-top:16px;margin-top:22px}summary{color:#7fffd4;cursor:pointer;min-height:38px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101e47;border:1px solid #31568a;border-radius:12px;padding:18px;color:#d4eaf1;font: .875rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}footer{font-size:.8rem;color:#87cefa;border-top:1px solid #31568a;padding-top:18px;margin-top:28px;line-height:1.6}@media(max-width:560px){main{padding:18px 14px 30px}header{padding:21px}.controls button{flex:1;min-width:110px;padding:10px}.readout,.parts{padding:16px}th,td{padding:10px 4px}}@media print{body{background:#fff;color:#111}header,.warning,.readout,.parts,pre{background:#fff;color:#111;border-color:#aaa}p,.mini,.hint,.part-id,th,footer,.eyebrow{color:#333}h1,h2,.readout strong{color:#111}button,input[type=range],.slider-label,.controls,.hint{display:none}#model{max-height:350px;object-fit:contain}details{display:block}pre{font-size:10pt}main{padding:0}.parts,table tr{break-inside:avoid}}
+</style></head><body><main>
+<header><div class="eyebrow">BRICK SCAN · YOUR BUILD GUIDE</div><h1>${name}</h1><p class="subtitle">${count} bricks · ${instructionEscape(build.dimensions?.width??'?')} × ${instructionEscape(build.dimensions?.length??'?')} studs · ${instructionEscape(build.dimensions?.height??'?')} layers</p></header>
+<div class="warning"><p><strong>Experimental design:</strong> these instructions and the model have not been physically built or validated. Check the part inventory and connections as you build. Do not force pieces together.</p></div>
+${disconnected}
+<canvas id="model" aria-label="Rotatable three-dimensional brick model"></canvas><p class="hint">Drag left or right to rotate. The light outline marks the latest piece while stepping through the build.</p>
+<div class="controls"><button id="rotate-left" type="button">Rotate left</button><button id="rotate-right" type="button">Rotate right</button><button id="show-finished" class="primary" type="button">Finished model</button></div>
+<label class="slider-label" for="piece-slider"><span>Build progress</span><span id="progress" aria-live="polite">0 / ${count} pieces</span></label><input id="piece-slider" type="range" min="0" max="${count}" step="1" value="0">
+<div class="controls"><button id="previous" type="button" disabled>Previous piece</button><button id="next" class="primary" type="button">Next piece</button><button id="restart" type="button">Start over</button></div>
+<section class="readout" aria-live="polite"><strong id="piece-heading">Start with the base</strong><p id="piece-location">Choose Next piece to see the first placement.</p><p id="piece-footprint"></p><p id="piece-color" class="mini"></p><p class="coordinate-note">Coordinates are one-based: column 1, row 1 is the front-left corner of the base. Columns run right, rows run back. Layer 1 sits on your flat surface. Footprints describe the actual orientation shown in the model.</p></section>
+<section class="parts"><h2>Pieces used</h2><table><thead><tr><th>Part</th><th>Color</th><th class="quantity">Count</th></tr></thead><tbody>${parts}</tbody></table></section>
+<details><summary>All written building instructions</summary><pre>${instructionEscape(text)}</pre></details>
+<footer>This guide works locally without external libraries or network requests. Brick shapes and colors are simplified in the preview; unspecified colors are illustrative. Procedural generation does not guarantee global originality. LEGO® is a trademark of the LEGO Group, which does not sponsor or endorse this independent project.</footer>
+</main><script>
+(()=>{
+  const build=${data};
+  const rendererSource=${renderer};
+  const tools=Function('"use strict";return ('+rendererSource+');')();
+  const byId=id=>document.getElementById(id),slider=byId('piece-slider');
+  const view=tools.createRenderer(byId('model'));
+  let visible=0,finished=false;
+  function range(start,length){return length===1?String(start+1):String(start+1)+'–'+String(start+length);}
+  function update(){
+    visible=Math.max(0,Math.min(build.placements.length,Number(slider.value)||0));
+    view.render(build,visible);
+    byId('progress').textContent=visible+' / '+build.placements.length+' pieces';
+    byId('previous').disabled=visible===0;byId('next').disabled=visible===build.placements.length;
+    if(!visible){byId('piece-heading').textContent='Start with the base';byId('piece-location').textContent='Choose Next piece to see the first placement.';byId('piece-footprint').textContent='';byId('piece-color').textContent='';return;}
+    const p=build.placements[visible-1];
+    byId('piece-heading').textContent=(finished?'Finished model · last piece: ':'Piece '+visible+' · ')+(p.name||('Part '+p.id));
+    byId('piece-location').textContent='Layer '+(p.z+1)+' · Columns '+range(p.x,p.width)+' · Rows '+range(p.y,p.length);
+    byId('piece-footprint').textContent='Orient this brick '+p.width+' stud'+(p.width===1?'':'s')+' across × '+p.length+' stud'+(p.length===1?'':'s')+' back. Module '+(p.module||1)+'.';
+    byId('piece-color').textContent='Part '+p.id+' · Color: '+(p.color===undefined?'unspecified':String(p.color))+(finished?' · Entire build shown.':' · Place this piece after the previous numbered pieces.');
+  }
+  slider.addEventListener('input',()=>{finished=false;update();});
+  byId('previous').onclick=()=>{finished=false;slider.value=String(Math.max(0,visible-1));update();};
+  byId('next').onclick=()=>{finished=false;slider.value=String(Math.min(build.placements.length,visible+1));update();};
+  byId('restart').onclick=()=>{finished=false;slider.value='0';update();};
+  byId('show-finished').onclick=()=>{finished=true;slider.value=String(build.placements.length);update();};
+  byId('rotate-left').onclick=()=>view.rotate(-.3);byId('rotate-right').onclick=()=>view.rotate(.3);
+  window.addEventListener('resize',()=>view.render(build,visible));update();
+})();
+<\/script></body></html>`;
+}
+
+const STORAGE_KEY='brick-scan-inventory-v1';
+const CATALOG=[{id:'3005',name:'Brick 1 x 1',width:1,length:1},{id:'3004',name:'Brick 1 x 2',width:1,length:2},{id:'3622',name:'Brick 1 x 3',width:1,length:3},{id:'3010',name:'Brick 1 x 4',width:1,length:4},{id:'3009',name:'Brick 1 x 6',width:1,length:6},{id:'3008',name:'Brick 1 x 8',width:1,length:8},{id:'3003',name:'Brick 2 x 2',width:2,length:2},{id:'3002',name:'Brick 2 x 3',width:2,length:3},{id:'3001',name:'Brick 2 x 4',width:2,length:4},{id:'2456',name:'Brick 2 x 6',width:2,length:6},{id:'3007',name:'Brick 2 x 8',width:2,length:8},{id:'3006',name:'Brick 2 x 10',width:2,length:10},{id:'6112',name:'Brick 2 x 12',width:2,length:12},{id:'3024',name:'Plate 1 x 1',width:1,length:1,buildable:false},{id:'3023',name:'Plate 1 x 2',width:1,length:2,buildable:false},{id:'3623',name:'Plate 1 x 3',width:1,length:3,buildable:false},{id:'3710',name:'Plate 1 x 4',width:1,length:4,buildable:false},{id:'3666',name:'Plate 1 x 6',width:1,length:6,buildable:false},{id:'3460',name:'Plate 1 x 8',width:1,length:8,buildable:false},{id:'3022',name:'Plate 2 x 2',width:2,length:2,buildable:false},{id:'3021',name:'Plate 2 x 3',width:2,length:3,buildable:false},{id:'3020',name:'Plate 2 x 4',width:2,length:4,buildable:false},{id:'3069',name:'Tile 1 x 2',width:1,length:2,buildable:false},{id:'3070',name:'Tile 1 x 1',width:1,length:1,buildable:false},{id:'3068',name:'Tile 2 x 2',width:2,length:2,buildable:false}];
+const $=id=>document.getElementById(id),canvas=$('photo'),ctx=canvas.getContext('2d'),video=$('video');
+const raw=document.createElement('canvas'),rawCtx=raw.getContext('2d');
+let inventory=[],results=[],saved=false,busy=false,loading=false,stream=null,cameraToken=0,photoToken=0,currentBuild=null,currentStep=0;
+const modelRenderer=createRenderer($('model'));
+function element(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
+function colorName(color){return typeof color==='string'?color:(color?.name||'Unknown');}
+function validInventory(rows){return Array.isArray(rows)?rows.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&Number.isSafeInteger(p.quantity)&&p.quantity>0).map(p=>({id:p.id,name:p.name,quantity:p.quantity,color:colorName(p.color)})):[];}
+try{inventory=validInventory(JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'));}catch{$('storage-status').textContent='Storage is unavailable. Export a backup before closing.';}
+function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
+function included(){return results.filter(r=>r.selection&&r.selection!=='skip');}
+function controls(){const locked=busy||loading;
+ $('open-camera').hidden=!!stream||loading;$('open-camera').disabled=busy;
+ $('close-camera').hidden=!stream&&!loading;$('capture').hidden=!stream;$('capture').disabled=locked||!stream||video.readyState<2||!video.videoWidth;
+ $('upload').disabled=locked;$('phone-camera').disabled=locked;
+ $('save').disabled=locked||saved||!included().length;
+ $('generate').disabled=busy||loading||!inventory.some(p=>BUILD_PARTS.some(c=>c.id===p.id));
+ $('manual-add').disabled=locked;$('import').disabled=locked;
+ $('regenerate').disabled=locked||!currentBuild;
+}
+function tab(which){if(which!=='scan')stopCamera();$('scanner').hidden=which!=='scan';$('inventory').hidden=which!=='inventory';$('studio').hidden=which!=='build';$('scan-tab').setAttribute('aria-pressed',String(which==='scan'));$('inventory-tab').setAttribute('aria-pressed',String(which==='inventory'));$('build-tab').setAttribute('aria-pressed',String(which==='build'));if(which==='build'&&currentBuild)modelRenderer.render(currentBuild,currentStep);}
+$('scan-tab').onclick=()=>tab('scan');$('inventory-tab').onclick=()=>tab('inventory');$('build-tab').onclick=()=>tab('build');$('go-build').onclick=()=>tab('build');
+function stopCamera(){cameraToken++;loading=false;const previous=stream;stream=null;previous?.getTracks().forEach(t=>t.stop());video.srcObject=null;video.hidden=true;canvas.hidden=!raw.width||!raw.height||!raw.dataset.ready;$('placeholder').hidden=!canvas.hidden;controls();}
+async function openCamera(){if(busy||stream||loading)return;if(!navigator.mediaDevices?.getUserMedia){status('Camera access is unavailable in this browser. Use Choose photo instead.',true);return;}
+ const token=++cameraToken;loading=true;status('Allow camera access, then spread your bricks on a plain surface.');controls();
+ try{const acquired=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(token!==cameraToken){acquired.getTracks().forEach(t=>t.stop());return;}stream=acquired;video.srcObject=stream;video.hidden=false;canvas.hidden=true;$('placeholder').hidden=true;acquired.getVideoTracks().forEach(t=>t.onended=()=>{if(stream===acquired)stopCamera();});await video.play();if(token!==cameraToken)return;loading=false;status('Keep pieces apart with studs visible. Capture when ready.');controls();}catch(error){if(token!==cameraToken)return;stopCamera();status(error.name==='NotAllowedError'?'Camera access was not granted. Open the HTTPS site in Safari and allow access, or use Take photo.':'Could not open the live camera. Use Take photo or Choose photo instead.',true);}
+}
+$('open-camera').onclick=openCamera;$('close-camera').onclick=stopCamera;video.oncanplay=controls;video.onloadedmetadata=controls;
+function captureSource(source,width,height){const scale=Math.min(1,1600/Math.max(width,height));if(!width||!height)throw new Error('Camera image is not ready.');raw.width=Math.max(1,Math.round(width*scale));raw.height=Math.max(1,Math.round(height*scale));rawCtx.drawImage(source,0,0,raw.width,raw.height);raw.dataset.ready='yes';}
+function showPhoto(){canvas.width=raw.width;canvas.height=raw.height;ctx.drawImage(raw,0,0);canvas.hidden=false;video.hidden=true;$('placeholder').hidden=true;}
+$('capture').onclick=async()=>{if($('capture').disabled)return;try{captureSource(video,video.videoWidth,video.videoHeight);photoToken++;stopCamera();await scanCurrent();}catch(error){status(error.message,true);}};
+async function handleImageInput(event){const file=event.target.files?.[0];if(!file||busy||loading)return;stopCamera();const token=++photoToken;loading=true;controls();let url;
+ try{if(file.size>30000000)throw new Error('Choose a photo smaller than 30 MB.');url=URL.createObjectURL(file);const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Could not open this image. Try JPEG or PNG.'));image.src=url;});if(token!==photoToken)return;captureSource(image,image.naturalWidth,image.naturalHeight);loading=false;await scanCurrent();}catch(error){status(error.message,true);}finally{if(url)URL.revokeObjectURL(url);loading=false;event.target.value='';controls();}
+};
+$('upload').onchange=handleImageInput;$('phone-camera').onchange=handleImageInput;
+async function scanCurrent(){busy=true;saved=false;results=[];$('results-section').hidden=true;$('save').textContent='Add recognized pieces';showPhoto();status('Finding pieces and visible studs…');controls();
+ try{await new Promise(resolve=>setTimeout(resolve,30));const detection=scanImage(rawCtx.getImageData(0,0,raw.width,raw.height));results=detection.pieces.map((r,i)=>({...r,index:i+1,selection:r.part?.id||'',color:colorName(r.color)}));renderResults();drawOutlines();const known=included().length;status(results.length?`${results.length} regions found · ${known} automatic brick suggestions. Review every result; choose plates or tiles manually where appropriate.${detection.truncated?' Detection stopped at the 100-region limit.':''}`:'No clear pieces found. Use a matte, plain contrasting background and move pieces apart.');}catch(error){status(error.message||'The photo could not be analyzed.',true);}finally{busy=false;controls();}
+}
+function drawOutlines(){showPhoto();ctx.lineWidth=Math.max(2,raw.width/500);ctx.font=`${Math.max(16,raw.width/55)}px system-ui`;for(const r of results){const corners=r.box?.corners||r.corners||(r.bounds?[{x:r.bounds.x,y:r.bounds.y},{x:r.bounds.x+r.bounds.width,y:r.bounds.y},{x:r.bounds.x+r.bounds.width,y:r.bounds.y+r.bounds.height},{x:r.bounds.x,y:r.bounds.y+r.bounds.height}]:[]);if(!corners.length)continue;ctx.strokeStyle=r.selection&&r.selection!=='skip'?'#98fb98':'#ffd492';ctx.beginPath();corners.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();ctx.fillStyle=ctx.strokeStyle;ctx.fillText(String(r.index),Math.max(4,corners[0].x+4),Math.max(22,corners[0].y-5));}}
+function renderResults(){const list=$('results');list.replaceChildren();$('results-section').hidden=false;$('result-title').textContent=`${results.length} regions in this photo`;
+ for(const r of results){const row=element('article',undefined,'result'+(!r.part?' unknown':'')),head=element('div',undefined,'result-head');head.append(element('h3',`Piece ${r.index}`),element('span',r.color,'color-label'));row.append(head);const select=element('select');select.setAttribute('aria-label',`Piece ${r.index} type`);const empty=element('option','Choose a piece type');empty.value='';select.append(empty);const order=[...(r.candidates||[]).map(p=>CATALOG.find(c=>c.id===p.id)).filter(Boolean),...CATALOG].filter((p,i,a)=>a.findIndex(q=>q.id===p.id)===i);for(const p of order){const opt=element('option',p.name);opt.value=p.id;select.append(opt);}const skip=element('option','Skip / not a supported piece');skip.value='skip';select.append(skip);select.value=r.selection;select.onchange=()=>{r.selection=select.value;drawOutlines();controls();};r.select=select;row.append(select);
+ const details=element('details',undefined,'help'),summary=element('summary','Why this suggestion?');details.append(summary,element('p',r.reason||'Shape and visible studs are used as clues. Without a scale reference, uncertain pieces need your choice.'));row.append(details);list.append(row);}
+ $('export-measurements').hidden=!results.length;
+}
+function persist(next){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(next));inventory=next;return true;}catch{$('storage-status').textContent='Could not save changes. Export a backup if browser storage is restricted.';return false;}}
+function addInventory(rows){const next=inventory.map(p=>({...p}));for(const p of rows){const color=colorName(p.color),found=next.find(x=>x.id===p.id&&colorName(x.color)===color);if(found)found.quantity+=p.quantity;else next.push({...p,color});}return next;}
+$('save').onclick=()=>{if($('save').disabled)return;const chosen=included().map(r=>({id:r.selection,name:CATALOG.find(c=>c.id===r.selection).name,color:r.color,quantity:1}));if(!persist(addInventory(chosen))){status('No pieces were saved. Try a normal browser window with storage available.',true);return;}saved=true;results.forEach(r=>r.select.disabled=true);$('save').textContent='Batch added';renderInventory();controls();status(`Added ${chosen.length} pieces. Remove them before photographing the next batch.`);};
+function renderInventory(){const total=inventory.reduce((sum,p)=>sum+p.quantity,0);$('total').textContent=String(total);$('inventory-list').replaceChildren();if(!inventory.length)$('inventory-list').append(element('p','Your collection is empty. Scan pieces, add them below, or import a backup.'));
+ inventory.forEach((p,index)=>{const row=element('div',undefined,'inventory-row'),text=element('div');text.append(element('strong',`${p.name} × ${p.quantity}`),element('span',`${colorName(p.color)} · part ${p.id}`));const actions=element('div',undefined,'actions'),add=element('button','+1'),remove=element('button','−1');add.onclick=()=>{const next=inventory.map((x,i)=>i===index?{...x,quantity:x.quantity+1}:x);if(persist(next))renderInventory();controls();};remove.onclick=()=>{if(persist(inventory.map((x,i)=>i===index?{...x,quantity:x.quantity-1}:x).filter(x=>x.quantity>0)))renderInventory();controls();};actions.append(add,remove);row.append(text,actions);$('inventory-list').append(row);});$('export').disabled=!inventory.length;$('clear').disabled=!inventory.length;
+ const usable=inventory.filter(p=>BUILD_PARTS.some(c=>c.id===p.id)).reduce((sum,p)=>sum+p.quantity,0);$('build-status').textContent=usable?`${usable} supported full-height bricks available. Plates and tiles are saved but not used by the current builder.`:total?`${total} pieces saved. Add full-height rectangular bricks to use the current builder; plates and tiles remain in your inventory.`:'Add or import your collection, then choose a style.';
+}
+$('manual-add').onclick=()=>{const part=CATALOG.find(p=>p.id===$('manual-part').value),quantity=Number($('manual-quantity').value);if(!part||!Number.isSafeInteger(quantity)||quantity<1||quantity>2000){$('import-status').textContent='Enter a quantity from 1 to 2,000.';return;}if(persist(addInventory([{id:part.id,name:part.name,quantity,color:$('manual-color').value}]))){renderInventory();$('import-status').textContent=`Added ${quantity} ${part.name}.`;}controls();};
+function download(data,name,type='application/json'){const content=typeof data==='string'?data:JSON.stringify(data,null,2),url=URL.createObjectURL(new Blob([content],{type})),a=element('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
+$('export').onclick=()=>download({version:1,exportedAt:new Date().toISOString(),parts:inventory},'brick-scan-inventory.json');
+$('export-measurements').onclick=()=>download({mode:'mat-free experimental scan',pieces:results.map(({select,...r})=>r)},'brick-scan-details.json');
+$('clear').onclick=()=>{if(confirm('Clear your collection? Export a backup first if you need it.')){if(persist([]))renderInventory();controls();}};
+$('import').onchange=async event=>{const file=event.target.files?.[0];if(!file||busy)return;try{if(file.size>5000000)throw new Error('Choose a backup smaller than 5 MB.');const backup=JSON.parse(await file.text()),rows=validInventory(backup.parts);if(backup.version!==1||!Array.isArray(backup.parts)||rows.length!==backup.parts.length)throw new Error('Choose a valid Brick Scan inventory export.');if(!confirm('Replace your collection with this backup?'))return;if(persist(rows)){renderInventory();$('import-status').textContent='Inventory restored.';}controls();}catch(error){$('import-status').textContent=error.message;}finally{event.target.value='';}};
+function stepText(p,index,total){return`Step ${index+1} of ${total}: place ${p.name||CATALOG.find(c=>c.id===p.id)?.name||p.id} (${p.color||'any color'}) at column ${p.x+1}, row ${p.y+1}, layer ${p.z+1}. Footprint ${p.width} × ${p.length} studs along columns × rows.`;}
+function renderStep(){if(!currentBuild)return;const total=currentBuild.placements.length;currentStep=Math.max(1,Math.min(total,Number($('build-step').value)));$('step-count').textContent=`${currentStep} / ${total}`;$('step-detail').textContent=stepText(currentBuild.placements[currentStep-1],currentStep-1,total);$('previous-step').disabled=currentStep<=1;$('next-step').disabled=currentStep>=total;modelRenderer.render(currentBuild,currentStep);}
+async function createBuild(){if($('generate').disabled)return;busy=true;controls();$('build-status').textContent='Arranging your available bricks…';
+ try{await new Promise(resolve=>setTimeout(resolve,30));const seed=Date.now()>>>0,build=generateBuild(inventory,{theme:$('build-theme').value,size:$('build-size').value,seed});if(!build?.placements?.length)throw new Error('Add more supported rectangular bricks to create a build.');currentBuild=build;currentStep=build.placements.length;$('build-output').hidden=false;$('build-step').max=String(currentStep);$('build-step').value=String(currentStep);$('build-overview').replaceChildren(element('h3',build.name||'Your original display build'),element('p',`${build.placements.length} bricks · ${new Set(build.placements.map(p=>p.z)).size} layers${build.modules>1?` · ${build.modules} separate display sections`:''} · ${$('build-theme').selectedOptions[0].textContent}`));$('build-status').textContent=build.note||'New arrangement created from your saved collection. Physical assembly and stability need your review.';renderBreakdown();renderStep();}catch(error){$('build-status').textContent=error.message||'This collection could not produce a build.';}finally{busy=false;controls();}
+}
+function renderBreakdown(){const used=new Map();for(const p of currentBuild.placements){const key=p.id+'|'+(p.color||'Unknown'),row=used.get(key)||{...p,quantity:0};row.quantity++;used.set(key,row);}const target=$('parts-breakdown');target.replaceChildren();for(const p of used.values())target.append(element('p',`${CATALOG.find(c=>c.id===p.id)?.name||p.id} · ${p.color||'Unknown'} · used ${p.quantity}`));target.append(element('p','Only the listed pieces are assigned to this build. Your saved inventory is not consumed or changed.'));}
+$('generate').onclick=createBuild;$('regenerate').onclick=createBuild;$('build-step').oninput=renderStep;
+$('previous-step').onclick=()=>{$('build-step').value=String(currentStep-1);renderStep();};$('next-step').onclick=()=>{$('build-step').value=String(currentStep+1);renderStep();};$('show-finished').onclick=()=>{if(currentBuild){$('build-step').value=String(currentBuild.placements.length);renderStep();}};
+$('rotate-left').onclick=()=>modelRenderer.rotate(-.4);$('rotate-right').onclick=()=>modelRenderer.rotate(.4);
+$('download-build').onclick=()=>{if(currentBuild)download(currentBuild,'brick-scan-original-build.json');};
+$('download-ldraw').onclick=()=>{if(currentBuild)download(toLDraw(currentBuild),'brick-scan-original-build.ldr','text/plain');};
+$('download-instructions').onclick=()=>{if(currentBuild)download(makeInstructionsDocument(currentBuild),'brick-scan-building-instructions.html','text/html');};
+$('refresh').onclick=()=>{if(confirm('Reload this file? Unsaved scan results and the current preview reset; your saved inventory stays.'))location.reload();};
+window.addEventListener('pagehide',stopCamera);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera();});window.addEventListener('resize',()=>{if(currentBuild&&!$('studio').hidden)modelRenderer.render(currentBuild,currentStep);});
+renderInventory();controls();
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));}
+})();</script></body></html>

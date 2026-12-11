@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b46"><title>Brick Scan · Development Lab</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#e7f5ff;background:#09152f}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:22px}header{padding:22px;border:1px solid #276b79;border-radius:18px;background:linear-gradient(120deg,#17285a,#075e67)}h1{margin:0 0 8px;font-size:clamp(1.8rem,5vw,2.6rem)}h2{font-size:1.2rem;margin:0 0 12px}p{color:#bdd5e4;line-height:1.55}.tag{display:inline-block;border:1px solid #5bc8c2;color:#8df4dc;border-radius:99px;padding:5px 10px;font-size:.8rem}section,.panel{background:#101f43;border:1px solid #28466d;border-radius:16px;padding:17px;margin:16px 0}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,.button,input,select{font:inherit}button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border-radius:10px;border:1px solid #4e9fa7;background:#143c68;color:#f2ffff;font-weight:650;cursor:pointer}button.primary{background:#087f83;border-color:#20b2aa}button:disabled{opacity:.5;cursor:default}input[type=file]{max-width:100%;color:#bdd5e4}input[type=range]{width:100%;accent-color:#57d4c9}input[type=number]{width:100%;padding:10px;border-radius:8px;border:1px solid #4c7192;background:#0a1835;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}.metric{background:#0a1835;padding:12px;border-radius:10px}.metric strong{display:block;font-size:1.6rem;color:#8df4dc}.metric span{font-size:.82rem;color:#b9d1e2}.viewer{position:relative;background:#061126;border:1px solid #347d86;border-radius:12px;overflow:hidden;min-height:180px}.viewer canvas{display:block;width:100%;height:auto}.hint{font-size:.86rem;color:#9ebbd0}.controls label{display:block;color:#cce5f1;font-weight:600}.control{min-width:190px;flex:1}.control output{color:#8df4dc}.piece-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px}.piece{padding:10px;background:#0a1835;border:1px solid #29476b;border-radius:10px}.piece.active{border-color:#8df4dc}.piece label{display:flex;gap:9px;align-items:flex-start}.piece small{display:block;color:#a9c2d5;margin-top:4px}.warn{color:#ffd28d}.ok{color:#8df4dc}a{color:#8df4dc}footer{color:#8faec3;font-size:.82rem;padding:12px 2px}@media(max-width:600px){main{padding:13px}.panel,section{padding:13px}}
+</style></head><body><main>
+<header><span class="tag">OFFLINE · DEVELOPMENT EDITION</span><h1>Brick Scan Development Lab</h1><p>Test the exact offline scanner from your current Brick Scan TEST3 app. Upload a photo, inspect every detected region, label false positives, and compare threshold settings without deploying to Netlify.</p><div class="actions"><a class="button" href="./index.html">Open phone app edition</a></div></header>
+<section><h2>1. Choose a test photograph</h2><div class="actions"><input id="file" type="file" accept="image/*"><button id="sample" class="primary">Load included LEGO test photo</button><button id="run" disabled>Run scanner</button></div><p class="hint">Images are processed locally in this browser. No upload or AI API is used. The included sample is the original LEGO photograph supplied for this project.</p><p id="status" role="status">Choose a photo to begin.</p></section>
+<section><h2>2. Scanner settings</h2><div class="grid controls"><div class="control"><label for="threshold">Segmentation threshold: <output id="thresholdOut">Automatic</output></label><input id="threshold" type="range" min="0" max="72" value="0"><p class="hint">0 uses the scanner's automatic threshold. Higher values usually suppress more background detail but may miss pieces.</p></div><div class="control"><label for="scale">Known pixels per stud: <output id="scaleOut">Not set</output></label><input id="scale" type="range" min="0" max="40" value="0"><p class="hint">Optional scale calibration. Only use this when you know the image's pixel spacing between adjacent studs.</p></div><div class="control"><label for="truth">Actual number of LEGO pieces in photo</label><input id="truth" type="number" min="0" max="500" placeholder="Enter after counting"><p class="hint">Used to estimate misses after you label detected regions below.</p></div></div><div class="actions"><button id="rerun" disabled class="primary">Apply settings & rescan</button><button id="resetLabels" disabled>Clear manual labels</button></div></section>
+<section><h2>3. Detection image</h2><div class="grid" id="metrics"><div class="metric"><strong id="mRegions">—</strong><span>Regions found</span></div><div class="metric"><strong id="mSuggested">—</strong><span>Automatic brick suggestions</span></div><div class="metric"><strong id="mBackground">—</strong><span>Estimated background</span></div><div class="metric"><strong id="mThreshold">—</strong><span>Threshold used</span></div></div><div class="viewer" style="margin-top:13px"><canvas id="preview" width="900" height="700"></canvas></div><p class="hint">Green outlines are regions you label as real LEGO. Amber outlines are unconfirmed. Tap a region or its card to focus it.</p></section>
+<section><h2>4. Label detections</h2><p>Mark each detected region as an actual LEGO piece or background/noise. This gives us a useful precision estimate. It cannot automatically count pieces the scanner missed; enter the real piece count above to estimate missed pieces.</p><div id="pieces" class="piece-list"><p class="hint">Run a scan to list detected regions.</p></div><div class="grid" style="margin-top:14px"><div class="metric"><strong id="mConfirmed">—</strong><span>Confirmed LEGO regions</span></div><div class="metric"><strong id="mFalse">—</strong><span>False detections marked</span></div><div class="metric"><strong id="mMissed">—</strong><span>Estimated missed pieces</span></div><div class="metric"><strong id="mPrecision">—</strong><span>Manual-label precision</span></div></div></section>
+<section><h2>5. Export test results</h2><div class="actions"><button id="export" disabled class="primary">Download test report (JSON)</button><button id="exportImage" disabled>Download annotated image</button></div><p class="hint">The report includes scanner settings, detected boxes, automatic suggestions, colors, and your manual labels. It is useful for comparing future scanner versions.</p></section>
+<footer>Brick Scan is an independent project and is not affiliated with the LEGO Group. This lab uses the existing rule-based scanner; it is not a trained LEGO machine-learning model. Recognition can be inaccurate, and piece height is not measured.</footer>
+</main><script>
+const {scanImage}=(()=>{
+/* Mat-free local image processing. A catalog match is not a measured height.
+   The supported identities assume ordinary full-height rectangular bricks.
+   No trained recognition model, calibration mat, or external service is used. */
+// Offline geometric catalog: common full-height rectangular LEGO bricks.
+// The scanner matches silhouette + visible stud-grid evidence; it is not a
+// trained neural network and cannot identify arbitrary specialty geometry.
+const SCAN_PARTS = [
+  {id:'3005',name:'Brick 1 x 1',width:1,length:1},
+  {id:'3004',name:'Brick 1 x 2',width:1,length:2},
+  {id:'3622',name:'Brick 1 x 3',width:1,length:3},
+  {id:'3010',name:'Brick 1 x 4',width:1,length:4},
+  {id:'3009',name:'Brick 1 x 6',width:1,length:6},
+  {id:'3008',name:'Brick 1 x 8',width:1,length:8},
+  {id:'3003',name:'Brick 2 x 2',width:2,length:2},
+  {id:'3002',name:'Brick 2 x 3',width:2,length:3},
+  {id:'3001',name:'Brick 2 x 4',width:2,length:4},
+  {id:'2456',name:'Brick 2 x 6',width:2,length:6},
+  {id:'3007',name:'Brick 2 x 8',width:2,length:8},
+  {id:'3006',name:'Brick 2 x 10',width:2,length:10},
+  {id:'6112',name:'Brick 2 x 12',width:2,length:12}
+];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function median(a){a.sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0;}
+function distance(a,b){let s=0;for(let c=0;c<3;c++)s+=(a[c]-b[c])**2;return Math.sqrt(s/3);}
+function resizeImage(image,maxSide){
+  const scale=Math.min(1,maxSide/Math.max(image.width,image.height));
+  if(scale===1)return{data:image.data,width:image.width,height:image.height,scale:1};
+  const width=Math.max(1,Math.round(image.width*scale)),height=Math.max(1,Math.round(image.height*scale));
+  const data=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const i=(y*width+x)*4,j=(Math.min(image.height-1,Math.floor(y/scale))*image.width+Math.min(image.width-1,Math.floor(x/scale)))*4;
+    data[i]=image.data[j];data[i+1]=image.data[j+1];data[i+2]=image.data[j+2];data[i+3]=255;
+  }
+  return{data,width,height,scale};
+}
+function blurForSegmentation(image){
+  // A small separable box blur suppresses high-frequency carpet fibers while
+  // retaining the larger color blocks and edges of individual LEGO pieces.
+  const {width:w,height:h,data}=image, radius=2, span=radius*2+1;
+  const tmp=new Uint8ClampedArray(data.length),out=new Uint8ClampedArray(data.length);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const dst=(y*w+x)*4;
+    for(let c=0;c<3;c++){let sum=0;for(let dx=-radius;dx<=radius;dx++){const xx=clamp(x+dx,0,w-1);sum+=data[(y*w+xx)*4+c];}tmp[dst+c]=sum/span;}
+    tmp[dst+3]=255;
+  }
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const dst=(y*w+x)*4;
+    for(let c=0;c<3;c++){let sum=0;for(let dy=-radius;dy<=radius;dy++){const yy=clamp(y+dy,0,h-1);sum+=tmp[(yy*w+x)*4+c];}out[dst+c]=sum/span;}
+    out[dst+3]=255;
+  }
+  return{data:out,width:w,height:h,scale:image.scale};
+}
+function backgroundColor(image){
+  const {width:w,height:h,data}=image,band=Math.max(3,Math.round(Math.min(w,h)*.035));
+  const buckets=new Map(),step=Math.max(2,Math.round(Math.max(w,h)/350));
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+    if(x>=band&&x<w-band&&y<h-band)continue; // Sample the left, right and bottom edges; the top edge often contains a ruler or workbench markings.
+    const i=(y*w+x)*4,r=data[i],g=data[i+1],b=data[i+2],key=(r>>5)*64+(g>>5)*8+(b>>5);
+    let a=buckets.get(key);if(!a){a=[];buckets.set(key,a);}a.push([r,g,b]);
+  }
+  let largest=[];for(const a of buckets.values())if(a.length>largest.length)largest=a;
+  if(!largest.length)throw new Error('This image is too small to scan.');
+  const center=[0,1,2].map(c=>median(largest.map(p=>p[c]))),samples=[];
+  // Include neighboring shades of the dominant edge color; a brick at one
+  // edge should not redefine the whole background.
+  for(const a of buckets.values())for(const rgb of a)if(distance(rgb,center)<35)samples.push(rgb);
+  const color=[0,1,2].map(c=>median(samples.map(p=>p[c])));
+  const deviations=samples.map(p=>distance(p,color));
+  return{color,noise:median(deviations),samples:samples.length};
+}
+function morph(mask,w,h,dilate){
+  const out=new Uint8Array(mask.length);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    let value=dilate?0:1;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const m=mask[(y+dy)*w+x+dx];if(dilate)value|=m;else value&=m;
+    }
+    out[y*w+x]=value;
+  }
+  return out;
+}
+function cleanMask(mask,w,h){
+  // Close small gaps, then remove isolated pixel noise. Large holes inside
+  // studs remain acceptable; they are included by the hull geometry.
+  return morph(morph(morph(morph(mask,w,h,true),w,h,false),w,h,false),w,h,true);
+}
+function cross(a,b,c){return(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);}
+function hull(points){
+  const sorted=points.slice().sort((a,b)=>a.x-b.x||a.y-b.y);if(sorted.length<3)return sorted;
+  const lo=[],hi=[];
+  for(const p of sorted){while(lo.length>1&&cross(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p);}
+  for(let i=sorted.length-1;i>=0;i--){const p=sorted[i];while(hi.length>1&&cross(hi.at(-2),hi.at(-1),p)<=0)hi.pop();hi.push(p);}
+  lo.pop();hi.pop();return lo.concat(hi);
+}
+function rectangle(points){
+  let best=null;
+  for(let k=0;k<points.length;k++){
+    const p=points[k],q=points[(k+1)%points.length],angle=Math.atan2(q.y-p.y,q.x-p.x),co=Math.cos(angle),si=Math.sin(angle);
+    let minU=Infinity,maxU=-Infinity,minV=Infinity,maxV=-Infinity;
+    for(const r of points){const u=r.x*co+r.y*si,v=-r.x*si+r.y*co;minU=Math.min(minU,u);maxU=Math.max(maxU,u);minV=Math.min(minV,v);maxV=Math.max(maxV,v);}
+    const width=maxU-minU+1,height=maxV-minV+1,area=width*height;
+    if(!best||area<best.area)best={width,height,area,angle,co,si,minU,minV,corners:[[minU,minV],[maxU,minV],[maxU,maxV],[minU,maxV]].map(([u,v])=>({x:u*co-v*si,y:u*si+v*co}))};
+  }
+  return best;
+}
+function sample(image,x,y){
+  x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=image.width||y>=image.height)return null;
+  const i=(y*image.width+x)*4;return[image.data[i],image.data[i+1],image.data[i+2]];
+}
+function projectedSample(image,box,u,v){return sample(image,u*box.co-v*box.si,u*box.si+v*box.co);}
+function ringEvidence(image,box,u,v,rx,ry){
+  if(rx<2.2||ry<2.2)return 0;
+  const responses=[];
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,co=Math.cos(a),si=Math.sin(a);
+    const inner=projectedSample(image,box,u+rx*.83*co,v+ry*.83*si),outer=projectedSample(image,box,u+rx*1.19*co,v+ry*1.19*si);
+    if(inner&&outer)responses.push(distance(inner,outer));
+  }
+  // Median resists a single strong specular highlight or adjacent shadow.
+  return median(responses);
+}
+function studGridEvidence(image,box,part){
+  const along=box.width>=box.height;
+  const columns=along?part.length:part.width,rows=along?part.width:part.length;
+  const pitchU=box.width/columns,pitchV=box.height/rows;
+  const scores=[];
+  for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+    const u=box.minU+(col+.5)*pitchU,v=box.minV+(row+.5)*pitchV;
+    let best=0;
+    for(const du of [-.065,0,.065])for(const dv of [-.065,0,.065]){
+      best=Math.max(best,ringEvidence(image,box,u+du*pitchU,v+dv*pitchV,pitchU*.29,pitchV*.29));
+    }
+    scores.push(best);
+  }
+  return{mean:scores.reduce((a,b)=>a+b,0)/scores.length,median:median(scores.slice()),visible:scores.filter(s=>s>=9).length,expected:scores.length,minPitch:Math.min(pitchU,pitchV)};
+}
+function chooseCandidates(image,box,rectangularity,clipped,options){
+  const short=Math.min(box.width,box.height),long=Math.max(box.width,box.height),ratio=long/short;
+  const candidates=SCAN_PARTS.map(part=>{
+    const shapeError=Math.abs(Math.log(ratio/(part.length/part.width)));
+    if(shapeError>.28)return null;
+    const grid=studGridEvidence(image,box,part);
+    return{...part,shapeError,grid,rank:grid.mean-shapeError*28};
+  }).filter(Boolean).sort((a,b)=>b.rank-a.rank);
+  // There is no absolute scale from an uncalibrated silhouette. The rule below
+  // requires a matching stud-grid signature, not merely an aspect ratio.
+  const best=candidates[0],runner=candidates[1];let part=null,reason;
+  if(clipped)reason='Piece reaches the image edge. Move it fully into view.';
+  else if(rectangularity<.82)reason='Irregular outline: separate touching pieces or choose the type manually.';
+  else if(!best)reason='This outline does not match the supported rectangular brick footprints.';
+  else if(best.grid.minPitch<11)reason='Studs are too small in the photo. Move the webcam closer or choose the type.';
+  else if(best.shapeError>.16)reason='The piece is angled or its footprint is uncertain. Choose its type.';
+  else if(best.grid.mean<14||best.grid.median<11||best.grid.visible<Math.ceil(best.grid.expected*.75))reason='The visible studs do not establish a clear size. Choose the type or retake closer.';
+  else if(runner&&best.rank-runner.rank<5)reason='Two supported sizes look similar. Choose the correct size.';
+  else{
+    part=SCAN_PARTS.find(p=>p.id===best.id);
+    reason=`Suggested from ${best.width} × ${best.length} footprint and visible stud pattern; full-height brick assumed.`;
+  }
+  // A developer can provide a known scale, but the normal UI does not need it.
+  // This remains a footprint match, never an independent height measurement.
+  if(Number.isFinite(options.pixelsPerStud)&&options.pixelsPerStud>2&&!clipped&&rectangularity>=.8){
+    const width=Math.round(short/options.pixelsPerStud),length=Math.round(long/options.pixelsPerStud);
+    const scaled=SCAN_PARTS.find(p=>p.width===width&&p.length===length);
+    if(scaled&&Math.abs(short/options.pixelsPerStud-width)<.16&&Math.abs(long/options.pixelsPerStud-length)<.16){part=scaled;reason='Footprint matches the supplied scale; full-height brick assumed.';}
+  }
+  return{part,candidates:candidates.map(({id,name,width,length})=>({id,name,width,length})),reason,evidence:best?{method:'aspect + stud-ring rules',expectedStuds:best.grid.expected,studRingsFound:best.grid.visible,studDetailPixels:Math.round(best.grid.minPitch),rectangularity:Math.round(rectangularity*100)/100}: {method:'outline only',rectangularity:Math.round(rectangularity*100)/100}};
+}
+function broadColor(values){
+  const rgb=[0,1,2].map(c=>Math.round(median(values.map(v=>v[c]))));
+  const [r,g,b]=rgb.map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min,s=max?delta/max:0;
+  let hue=0;if(delta){if(max===r)hue=((g-b)/delta)%6;else if(max===g)hue=(b-r)/delta+2;else hue=(r-g)/delta+4;hue=(hue*60+360)%360;}
+  let name;
+  if(max<.20)name='Black';
+  else if(s<.17)name=max>.84?'White':max>.61?'Light gray':'Gray';
+  else if(hue<15||hue>=345)name=max<.45?'Dark red':'Red';
+  else if(hue<45)name=max<.62?'Brown':'Orange';
+  else if(hue<75)name=max<.55?'Brown':'Yellow';
+  else if(hue<165)name='Green';
+  else if(hue<205)name='Teal';
+  else if(hue<255)name='Blue';
+  else if(hue<300)name='Purple';
+  else name='Pink';
+  return{name,rgb,hex:'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('')};
+}
+function scanImage(imageData, options={}){
+  if(!imageData||!Number.isInteger(imageData.width)||!Number.isInteger(imageData.height)||imageData.width<32||imageData.height<32||!imageData.data||imageData.data.length<imageData.width*imageData.height*4)throw new Error('Choose a clear photo at least 32 pixels wide and tall.');
+  const image=resizeImage(imageData,1280),{width:w,height:h}=image,segmentation=blurForSegmentation(image),data=segmentation.data,bg=backgroundColor(segmentation);
+  // Estimate the table from a smoothed image so carpet fibers do not inflate
+  // the noise estimate and force the foreground threshold too high.
+  const threshold=clamp(Number(options.threshold)||Math.max(24,bg.noise*2.5+12),18,72),raw=new Uint8Array(w*h);
+  let foreground=0;
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+    const i=(y*w+x)*4,rgb=[data[i],data[i+1],data[i+2]];
+    // Ignore mild neutral darkening of the table from soft shadows. Chroma
+    // changes or strong contrast still count; a contrasting surface is needed.
+    const dr=rgb[0]-bg.color[0],dg=rgb[1]-bg.color[1],db=rgb[2]-bg.color[2];
+    const neutralShadow=dr<0&&dg<0&&db<0&&Math.max(dr,dg,db)-Math.min(dr,dg,db)<13&&Math.max(-dr,-dg,-db)<45;
+    if(distance(rgb,bg.color)>threshold&&!neutralShadow){raw[y*w+x]=1;foreground++;}
+  }
+  if(foreground>w*h*.68)throw new Error('The background is too busy or fills too little of the photo. Use a plain contrasting surface with clear edges.');
+  const mask=cleanMask(raw,w,h),seen=new Uint8Array(mask.length),queue=new Int32Array(mask.length),pieces=[];
+  const minArea=Math.max(180,w*h*.00018);let skippedLarge=0,truncated=false;
+  for(let start=0;start<mask.length;start++){
+    if(!mask[start]||seen[start])continue;
+    let head=0,tail=0,area=0,minX=w,minY=h,maxX=0,maxY=0;const boundary=[],colors=[];queue[tail++]=start;seen[start]=1;
+    while(head<tail){
+      const i=queue[head++],x=i%w,y=Math.floor(i/w);area++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+      if(area%11===0&&colors.length<1600){const p=i*4;colors.push([data[p],data[p+1],data[p+2]]);}
+      let edge=false;
+      for(const [nx,ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+        if(nx<0||ny<0||nx>=w||ny>=h){edge=true;continue;}
+        const j=ny*w+nx;if(!mask[j]){edge=true;continue;}if(!seen[j]){seen[j]=1;queue[tail++]=j;}
+      }
+      if(edge)boundary.push({x,y});
+    }
+    if(area<minArea||boundary.length<4)continue;
+    if(area>w*h*.25){skippedLarge++;continue;}
+    if(pieces.length>=100){truncated=true;break;}
+    const box=rectangle(hull(boundary));if(!box||Math.min(box.width,box.height)<6)continue;
+    const clipped=minX<=3||minY<=3||maxX>=w-4||maxY>=h-4;
+    const rectangularity=Math.min(1,area/box.area),choice=chooseCandidates(image,box,rectangularity,clipped,{...options,pixelsPerStud:Number.isFinite(options.pixelsPerStud)?options.pixelsPerStud*image.scale:undefined}),color=broadColor(colors.length?colors:[[image.data[start*4],image.data[start*4+1],image.data[start*4+2]]]);
+    const s=image.scale;
+    pieces.push({index:pieces.length+1,part:choice.part,candidates:choice.candidates,color:color.name,colorHex:color.hex,reason:choice.reason,evidence:choice.evidence,
+      box:{width:box.width/s,height:box.height/s,area:box.area/(s*s),corners:box.corners.map(p=>({x:p.x/s,y:p.y/s}))},
+      bounds:{x:minX/s,y:minY/s,width:(maxX-minX+1)/s,height:(maxY-minY+1)/s},
+      heightSource:'not measured; supported identities assume full-height rectangular bricks',
+      colorSource:'approximate image color, not a verified official LEGO shade'});
+  }
+  return{pieces,imageWidth:imageData.width,imageHeight:imageData.height,backgroundHex:'#'+bg.color.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),threshold,skippedLarge,truncated,
+    note:'Offline shape-and-stud matching supports 13 common full-height rectangular brick footprints. Height is not measured. Plate/tile inventory entries are manual classifications; specialty shapes still need manual entry. Use separated, studs-up pieces on a matte contrasting surface. A small pre-segmentation blur now reduces fine carpet texture, and the minimum candidate area is more conservative. This may also miss very small pieces; use a plain matte background for best results.'};
+}
+
+return {scanImage};
+})()
+window.brickScanEngine = { scanImage };
+
+(()=>{
+const $=id=>document.getElementById(id),file=$('file'),canvas=$('preview'),ctx=canvas.getContext('2d');let image=null,detection=null,labels=new Map(),active=-1;
+function setStatus(s,error=false){$('status').textContent=s;$('status').style.color=error?'#ffd28d':'#bdd5e4';}
+function loadImage(src){const im=new Image();im.onload=()=>{image=im;$('run').disabled=false;$('rerun').disabled=false;setStatus(`Loaded ${im.naturalWidth} × ${im.naturalHeight} image. Ready to scan.`);drawBase();};im.onerror=()=>setStatus('Could not load that image.',true);im.src=src;}
+function drawBase(){if(!image)return;const maxW=1100,scale=Math.min(1,maxW/image.naturalWidth),w=Math.round(image.naturalWidth*scale),h=Math.round(image.naturalHeight*scale);canvas.width=w;canvas.height=h;ctx.drawImage(image,0,0,w,h);}
+function scan(){if(!image)return;try{setStatus('Scanning locally…');const work=document.createElement('canvas');work.width=image.naturalWidth;work.height=image.naturalHeight;const wctx=work.getContext('2d',{willReadFrequently:true});wctx.drawImage(image,0,0);const t=Number($('threshold').value),pp=Number($('scale').value);detection=window.brickScanEngine.scanImage(wctx.getImageData(0,0,work.width,work.height),{...(t?{threshold:t}:{}),...(pp?{pixelsPerStud:pp}:{})});labels=new Map();active=-1;render();$('resetLabels').disabled=false;$('export').disabled=false;$('exportImage').disabled=false;setStatus(`${detection.pieces.length} regions found. Review the outlines and label the detections.`);}catch(e){setStatus(e.message||'Scan failed.',true);}}
+function render(){if(!image||!detection)return;drawBase();const sx=canvas.width/detection.imageWidth,sy=canvas.height/detection.imageHeight;detection.pieces.forEach((p,i)=>{const b=p.bounds,confirmed=labels.get(i)===true;ctx.strokeStyle=confirmed?'#55f2a8':labels.get(i)===false?'#ff7777':'#ffd28d';ctx.lineWidth=i===active?4:2;ctx.strokeRect(b.x*sx,b.y*sy,b.width*sx,b.height*sy);ctx.fillStyle=ctx.strokeStyle;ctx.font='bold 15px system-ui';ctx.fillText(String(i+1),Math.max(3,b.x*sx+3),Math.max(16,b.y*sy-4));});
+$('mRegions').textContent=detection.pieces.length;$('mSuggested').textContent=detection.pieces.filter(p=>p.part).length;$('mBackground').textContent=detection.backgroundHex;$('mThreshold').textContent=detection.threshold+' px';
+const list=$('pieces');list.replaceChildren();detection.pieces.forEach((p,i)=>{const card=document.createElement('div');card.className='piece'+(i===active?' active':'');const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=labels.get(i)===true;check.indeterminate=!labels.has(i);check.setAttribute('aria-label',`Detection ${i+1} is a real LEGO piece`);check.onchange=()=>{labels.set(i,check.checked);render();};const content=document.createElement('span');const title=document.createElement('strong');title.textContent=`Region ${i+1} · ${p.color}`;const small=document.createElement('small');small.textContent=`${p.part?.name||'No automatic match'} · ${Math.round(p.bounds.width)} × ${Math.round(p.bounds.height)} image px · ${p.evidence?.method||'outline'}`;content.append(title,small);label.append(check,content);card.append(label);card.onclick=e=>{if(e.target!==check){active=i;render();}};list.append(card);});updateLabels();}
+function updateLabels(){const vals=[...labels.values()],confirmed=vals.filter(v=>v===true).length,falseN=vals.filter(v=>v===false).length,truth=$('truth').value===''?null:Number($('truth').value);$('mConfirmed').textContent=confirmed;$('mFalse').textContent=falseN;$('mMissed').textContent=truth===null?'—':Math.max(0,truth-confirmed);$('mPrecision').textContent=confirmed+falseN?Math.round(confirmed/(confirmed+falseN)*100)+'%':'—';}
+file.onchange=()=>{const f=file.files?.[0];if(f)loadImage(URL.createObjectURL(f));};$('sample').onclick=()=>loadImage('./sample-lego-photo.jpeg');$('run').onclick=scan;$('rerun').onclick=scan;$('threshold').oninput=()=>{$('thresholdOut').textContent=Number($('threshold').value)===0?'Automatic':$('threshold').value;};$('scale').oninput=()=>{$('scaleOut').textContent=Number($('scale').value)===0?'Not set':$('scale').value+' px/stud';};$('truth').oninput=updateLabels;$('resetLabels').onclick=()=>{labels.clear();render();};$('export').onclick=()=>{const report={app:'Brick Scan Development Lab',scanner:'TEST3 offline rule-based scanner',createdAt:new Date().toISOString(),settings:{threshold:$('threshold').value,pixelsPerStud:$('scale').value,groundTruth:$('truth').value},summary:{regions:detection.pieces.length,suggested:detection.pieces.filter(p=>p.part).length,confirmed:[...labels.values()].filter(v=>v===true).length,falseDetections:[...labels.values()].filter(v=>v===false).length,estimatedMisses:$('truth').value===''?null:Math.max(0,Number($('truth').value)-[...labels.values()].filter(v=>v===true).length)},detection,pieceLabels:detection.pieces.map((p,i)=>({region:i+1,label:labels.has(i)?(labels.get(i)?'lego':'background'):'unreviewed'}))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='brick-scan-test-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};$('exportImage').onclick=()=>{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='brick-scan-annotated.png';a.click();};
+canvas.addEventListener('click',e=>{if(!detection)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;active=detection.pieces.findIndex(p=>x>=p.bounds.x*canvas.width/detection.imageWidth&&x<=(p.bounds.x+p.bounds.width)*canvas.width/detection.imageWidth&&y>=p.bounds.y*canvas.height/detection.imageHeight&&y<=(p.bounds.y+p.bounds.height)*canvas.height/detection.imageHeight);render();});
+})();
+</script></body></html>
