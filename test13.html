@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brick Scan TEST13 – Detection Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1e293b;--ink:#f1f5f9;--muted:#b5c1d2;--mint:#a5e4bc;--line:#36455c}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);max-width:850px;margin:auto;padding:20px 16px 48px}h1{font-size:clamp(26px,7vw,36px);margin:0;letter-spacing:-.04em}h2{font-size:19px;margin:0 0 12px}p{margin:8px 0}section{background:var(--panel);padding:16px;border-radius:14px;margin:15px 0;border:1px solid var(--line)}small,.muted{color:var(--muted)}a{color:var(--mint)}button,input,select{font:inherit;max-width:100%}button,select,input[type=number]{min-height:44px;padding:9px 12px;border-radius:9px;border:1px solid var(--line)}button{background:var(--mint);color:#11291b;font-weight:650;cursor:pointer;border:none}button.secondary{background:#33445b;color:var(--ink);border:1px solid #485b74}button:disabled{opacity:.4;cursor:default}label{display:block;margin:12px 0 6px}input[type=file]{display:block;width:100%;margin:10px 0 14px}input[type=range]{width:100%}select,input[type=number]{display:block;width:100%;background:#121c2b;color:var(--ink)}canvas{width:100%;height:auto;display:block;border-radius:9px;background:#0b121f;margin-top:12px}canvas[hidden]{display:none}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.actions button{flex:1}.status{color:var(--muted);overflow-wrap:anywhere}.warn{color:#ffd18a}.count{font-weight:700;font-size:21px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.stat{background:#131e30;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}.stat strong{display:block;font-size:24px}.stat small{font-size:12px}progress{height:8px;width:100%;accent-color:var(--mint)}details{margin:10px 0}summary{cursor:pointer}.review{max-height:310px;overflow:auto;padding:0 4px}.item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.item input{width:22px;height:22px;flex:0 0 auto}.item span{flex:1}.item button{min-height:36px;font-size:14px}.item small{display:block}.flag{color:#ffd18a}footer{font-size:13px;color:var(--muted)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Brick Scan / TEST13</h1><p class="muted">Individual piece detection · Stable scans & conservative crop merging</p></header>
+<section>
+<h2>1. Load your AI model</h2>
+<p class="muted">Use your existing <strong>brick-scan-test10.onnx</strong> file. No new model or paid API is required.</p>
+<input id="model" type="file" accept=".onnx,application/octet-stream">
+<button id="load">Load model</button>
+<p id="status" class="status" role="status">Waiting for model.</p>
+</section>
+<section>
+<h2>2. Scan a photograph</h2>
+<input id="photo" type="file" accept="image/*">
+<p id="photoStatus" class="status">Choose a photo with separated pieces.</p>
+<label for="mode">Scan mode</label>
+<select id="mode"><option value="enhanced">Enhanced · full photo + 4 crops</option><option value="standard">Standard · full photo only</option></select>
+<label for="threshold">Confidence threshold: <strong id="conf">50%</strong></label>
+<input id="threshold" type="range" min="0.05" max="0.95" step="0.05" value="0.50">
+<small>Enhanced mode prioritizes full-photo detections and adds strong, separate crop discoveries.</small>
+<div class="actions"><button id="scan" disabled>Scan photograph</button></div>
+<progress id="progress" value="0" max="5" hidden></progress>
+<p id="count" class="count" role="status"></p>
+<p id="warning" class="warn" role="status"></p>
+<div id="stats" class="stats" hidden><div class="stat"><strong id="baseCount">0</strong><small>Full photo</small></div><div class="stat"><strong id="addedCount">0</strong><small>Crop additions</small></div><div class="stat"><strong id="reviewCount">0</strong><small>After review</small></div></div>
+<label><input id="masks" type="checkbox" checked> Show real mask outlines when available</label>
+<label><input id="showRejected" type="checkbox"> Show filtered / manually removed boxes</label>
+<canvas id="canvas" hidden aria-label="Photograph with numbered detections"></canvas>
+<p id="diag" class="status"></p>
+<details id="reviewDetails" hidden><summary>Review detections</summary><p class="muted">Uncheck a false detection, or restore a filtered candidate. Overlapping boxes may represent the same piece.</p><button id="resetReview" class="secondary">Reset review</button><div class="review" id="review"></div></details>
+</section>
+<section>
+<h2>3. Evaluate & export</h2>
+<p class="muted">Count the real pieces in the original photo, then count how many different pieces the scanner found correctly before manual corrections. Leave either field blank if unsure.</p>
+<div class="row"><div><label for="truth">Actual LEGO pieces</label><input id="truth" type="number" min="0" step="1" inputmode="numeric"></div><div><label for="correct">Correct automatic detections</label><input id="correct" type="number" min="0" step="1" inputmode="numeric"></div></div>
+<p id="metrics" role="status"></p>
+<button id="report" disabled>Export JSON report</button>
+</section>
+<footer>Inference and photos stay in your browser. The ONNX Runtime code is loaded from a CDN, so an internet connection may be required to open or reload the page. This test identifies individual pieces, not LEGO part IDs, studs, dimensions or build instructions. <a href="https://onnxruntime.ai/">ONNX Runtime</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d'), SIZE=640;
+const state={phase:'idle',session:null,modelFile:null,modelName:'',photo:null,run:null,review:new Map(),previousFull:null,scanNumber:0};
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const round=(x,n=4)=>Number.isFinite(x)?+x.toFixed(n):null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function lock(phase){
+  state.phase=phase;const busy=phase!=='idle';
+  for(const id of ['model','load','photo','mode','threshold','truth','correct','resetReview','showRejected','masks'])$(id).disabled=busy;
+  $('scan').disabled=busy||!state.session||!state.photo;
+  $('report').disabled=busy||!state.run;
+  document.querySelectorAll('#review input,#review button').forEach(e=>e.disabled=busy);
+}
+function resetResults(){
+  state.run=null;state.review.clear();$('count').textContent='';$('warning').textContent='';$('diag').textContent='';$('metrics').textContent='';$('correct').value='';$('stats').hidden=true;$('reviewDetails').hidden=true;$('review').replaceChildren();$('report').disabled=true;$('progress').hidden=true;
+}
+function drawPhoto(){
+  if(!state.photo){canvas.hidden=true;return}
+  canvas.hidden=false;
+  if(canvas.width!==state.photo.width)canvas.width=state.photo.width;
+  if(canvas.height!==state.photo.height)canvas.height=state.photo.height;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(state.photo.source,0,0);
+}
+async function newSession(file){
+  if(typeof ort==='undefined')throw Error('ONNX Runtime did not load. Check your internet connection and reload.');
+  ort.env.wasm.numThreads=1;
+  ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  const bytes=await file.arrayBuffer();
+  const s=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
+  if(!s.inputNames.includes('image')||!['boxes','scores','labels'].every(n=>s.outputNames.includes(n))){await releaseSession(s);throw Error('This model is incompatible. Select brick-scan-test10.onnx.')}
+  return s;
+}
+async function releaseSession(s){if(s?.release)await s.release()}
+$('load').onclick=async()=>{
+  if(state.phase!=='idle')return;
+  const f=$('model').files[0];if(!f){$('status').textContent='Choose an ONNX model first.';return}
+  lock('loading model');resetResults();drawPhoto();
+  try{
+    $('status').textContent='Loading model…';const old=state.session;state.session=null;state.modelFile=null;state.previousFull=null;
+    await releaseSession(old);state.session=await newSession(f);state.modelFile=f;state.modelName=f.name;
+    $('status').textContent='Model loaded: '+f.name;
+  }catch(e){$('status').textContent='Load failed: '+e.message}
+  finally{lock('idle')}
+};
+function hashBytes(a){
+  // Hash every input byte (not a photo identifier from the filename).
+  let h=2166136261>>>0,g=0x9e3779b9;
+  for(let i=0;i<a.length;i++){h=Math.imul(h^a[i],16777619);g=(Math.imul(g,31)+a[i])|0}
+  return (h>>>0).toString(16).padStart(8,'0')+(g>>>0).toString(16).padStart(8,'0');
+}
+$('photo').onchange=async()=>{
+  if(state.phase!=='idle')return;
+  lock('decoding photo');resetResults();state.photo=null;drawPhoto();$('truth').value='';
+  const file=$('photo').files[0];let url;
+  try{
+    if(!file){$('photoStatus').textContent='Choose a photograph.';return}
+    $('photoStatus').textContent='Opening photo…';url=URL.createObjectURL(file);
+    const image=new Image();image.src=url;
+    if(image.decode)await image.decode();else if(!image.complete)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Cannot open photo'))});
+    const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)throw Error('Photo has no pixels');
+    const scale=Math.min(1,1600/Math.max(w,h)),source=document.createElement('canvas');
+    source.width=Math.max(1,Math.round(w*scale));source.height=Math.max(1,Math.round(h*scale));
+    const c=source.getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0,source.width,source.height);
+    const pixels=c.getImageData(0,0,source.width,source.height).data;
+    // The source is a dedicated, immutable canvas. The display canvas is never used as AI input.
+    state.photo=Object.freeze({source,width:source.width,height:source.height,hash:hashBytes(pixels),originalSize:[w,h]});
+    $('photoStatus').textContent='Photo ready · '+source.width+' × '+source.height+' px';drawPhoto();
+  }catch(e){$('photoStatus').textContent='Photo failed: '+e.message}
+  finally{if(url)URL.revokeObjectURL(url);lock('idle')}
+};
+const area=b=>b.w*b.h;
+function intersection(a,b){return Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))}
+function compare(a,b){
+  const v=intersection(a,b),sm=Math.min(area(a),area(b)),lg=Math.max(area(a),area(b));
+  const dx=Math.abs(a.x+a.w/2-b.x-b.w/2),dy=Math.abs(a.y+a.h/2-b.y-b.h/2);
+  return {iou:v/(area(a)+area(b)-v||1),contain:v/(sm||1),ratio:sm/(lg||1),close:dx<.35*Math.max(a.w,b.w)&&dy<.35*Math.max(a.h,b.h)};
+}
+function duplicate(a,b){
+  const p=compare(a,b);
+  if(p.iou>=.45)return 'overlapping detection';
+  if(p.contain>=.87&&p.ratio>=.42&&p.close)return 'same object at different scale';
+  // A small candidate wholly inside a larger, confidently found piece can be a fragment.
+  if(p.contain>=.93&&p.ratio<.72&&((area(a)>=area(b)&&a.score>=.80)||(area(b)>area(a)&&b.score>=.80)))return 'contained/fragment candidate';
+  return null;
+}
+function mergeCandidates(passes,threshold){
+  const accepted=[],rejected=[],reject=(b,reason,match)=>rejected.push({...b,reason,match:match?.id||null});
+  const eligible=passes.flatMap(p=>p.candidates).filter(b=>b.score>=threshold);
+  // Preserve complete-photo anchors; never replace them with an overlapping crop.
+  for(const b of eligible.filter(b=>b.pass===0).sort((a,b)=>b.score-a.score)){
+    const hit=accepted.find(a=>duplicate(a,b));
+    if(hit)reject(b,duplicate(hit,b),hit);else accepted.push({...b,origin:'full'});
+  }
+  const fullCount=accepted.length;
+  for(const b of eligible.filter(b=>b.pass!==0).sort((a,b)=>b.score-a.score)){
+    const hit=accepted.find(a=>duplicate(a,b));
+    if(hit){reject(b,duplicate(hit,b),hit);continue}
+    // Even when its shape is not identical, a crop commonly sees part of a known piece.
+    const blocked=accepted.find(a=>{
+      const p=compare(a,b);
+      return p.contain>=.78&&(p.close||p.ratio<.65);
+    });
+    if(blocked){reject(b,'ambiguous overlap with an existing piece',blocked);continue}
+    const support=eligible.some(a=>a.pass!==0&&a.pass!==b.pass&&compare(a,b).iou>=.5);
+    if(b.score<Math.max(threshold,.90)&&!(support&&b.score>=Math.max(threshold,.65))){reject(b,'crop-only candidate needs stronger evidence');continue}
+    accepted.push({...b,origin:'crop',corroborated:support});
+  }
+  accepted.sort((a,b)=>a.y-b.y||a.x-b.x);
+  return {accepted,rejected,fullCount,addedCount:accepted.length-fullCount};
+}
+function cropPlan(w,h,mode){
+  const crops=[{x:0,y:0,w,h}];
+  if(mode==='enhanced'){
+    const cw=Math.ceil(w*.6),ch=Math.ceil(h*.6);
+    for(const y of [0,h-ch])for(const x of [0,w-cw])crops.push({x,y,w:cw,h:ch});
+  }
+  return crops;
+}
+function signature(boxes,scores,labels){
+  // Use copied data before another inference is launched.
+  const s=JSON.stringify([Array.from(boxes),Array.from(scores),Array.from(labels,Number)]);
+  return hashBytes(new TextEncoder().encode(s));
+}
+function maskOutline(maskValues,shape,index,local,r){
+  if(!maskValues||!(shape.length===3||shape.length===4&&shape[1]===1))return {edges:[],mask:{state:'missing or unsupported'}};
+  const mh=shape[shape.length-2],mw=shape[shape.length-1],off=index*mw*mh;
+  if(!mw||!mh||off+mw*mh>maskValues.length)return {edges:[],mask:{state:'invalid shape'}};
+  const full=mw>=SIZE/2&&mh>=SIZE/2,ox=full?0:local.l,oy=full?0:local.u,sw=full?SIZE:local.rr-local.l,sh=full?SIZE:local.bb-local.u;
+  let min=Infinity,max=-Infinity,positive=0,overThreshold=0,finite=0;
+  // Inspect the entire mask plane to distinguish zero-valued masks from a bad bounding-box assumption.
+  for(let j=0;j<mw*mh;j++){const v=Number(maskValues[off+j]);if(!Number.isFinite(v))continue;finite++;min=Math.min(min,v);max=Math.max(max,v);if(v>0)positive++;if(v>=.5)overThreshold++}
+  const info={shape:[mh,mw],mapping:full?'full crop':'box relative',min:round(min,7),max:round(max,7),finite,positive,aboveHalf:overThreshold};
+  // Only render genuine >=0.5 mask values. No artificial polygons from boxes or arbitrary thresholding.
+  if(!overThreshold||finite!==mw*mh)return {edges:[],mask:{...info,state:'no usable mask at 0.5'}};
+  const step=Math.max(1,Math.ceil(Math.max(mw,mh)/160)),edges=[];
+  const on=(x,y)=>x>=0&&y>=0&&x<mw&&y<mh&&Number(maskValues[off+y*mw+x])>=.5;
+  const edge=(x,y,a,b)=>edges.push([r.x+(ox+x*sw/mw)*r.w/SIZE,r.y+(oy+y*sh/mh)*r.h/SIZE,r.x+(ox+a*sw/mw)*r.w/SIZE,r.y+(oy+b*sh/mh)*r.h/SIZE]);
+  const x0=full?Math.max(0,Math.floor(local.l*mw/SIZE)-step):0,y0=full?Math.max(0,Math.floor(local.u*mh/SIZE)-step):0;
+  const x1=full?Math.min(mw,Math.ceil(local.rr*mw/SIZE)+step):mw,y1=full?Math.min(mh,Math.ceil(local.bb*mh/SIZE)+step):mh;
+  let hits=0;
+  for(let y=y0;y<y1;y+=step)for(let x=x0;x<x1;x+=step){
+    if(!on(x,y))continue;hits++;
+    const a=Math.min(mw,x+step),b=Math.min(mh,y+step);
+    if(!on(x-step,y))edge(x,y,x,b);
+    if(!on(x+step,y))edge(a,y,a,b);
+    if(!on(x,y-step))edge(x,y,a,y);
+    if(!on(x,y+step))edge(x,b,a,b);
+  }
+  return {edges,mask:{...info,sampledHitsInBox:hits,state:edges.length?'outline available':'nonzero but not outlined in box'}};
+}
+async function runCrop(snapshot,session,r,pass){
+  const t=document.createElement('canvas');t.width=t.height=SIZE;
+  const x=t.getContext('2d',{willReadFrequently:true});
+  x.drawImage(snapshot.source,r.x,r.y,r.w,r.h,0,0,SIZE,SIZE);
+  const rgba=x.getImageData(0,0,SIZE,SIZE).data,inputHash=hashBytes(rgba),n=SIZE*SIZE,data=new Float32Array(n*3);
+  for(let i=0;i<n;i++){data[i]=rgba[4*i]/255;data[n+i]=rgba[4*i+1]/255;data[2*n+i]=rgba[4*i+2]/255}
+  t.width=t.height=1;
+  const tensor=new ort.Tensor('float32',data,[3,SIZE,SIZE]);
+  let out;
+  try{
+    out=await session.run({image:tensor});
+    if(!out.boxes||!out.scores||!out.labels||out.boxes.dims.length!==2||out.boxes.dims[1]!==4)throw Error('Unexpected model output format');
+    const d=Float32Array.from(out.boxes.data),sc=Float32Array.from(out.scores.data),lab=Array.from(out.labels.data,Number);
+    if(d.length!==sc.length*4||lab.length!==sc.length)throw Error('Mismatched model output lengths');
+    const maskShape=out.masks?Array.from(out.masks.dims):[],maskType=out.masks?.type||null;
+    const maskValues=out.masks&&maskShape[0]===sc.length?out.masks.data:null;
+    const result={pass,crop:{...r},inputHash,outputHash:signature(d,sc,lab),rawCount:sc.length,maskShape,maskType,discarded:{lowScore:0,label:0,invalidBox:0,cropEdge:0},candidates:[]};
+    for(let i=0;i<sc.length;i++){
+      const score=sc[i];if(!Number.isFinite(score)||score<.05){result.discarded.lowScore++;continue}
+      if(lab[i]!==1){result.discarded.label++;continue}
+      const xy=Array.from(d.slice(i*4,i*4+4));if(!xy.every(Number.isFinite)){result.discarded.invalidBox++;continue}
+      const [l,u,rr,bb]=xy.map(v=>clamp(v,0,SIZE));
+      if(rr<=l||bb<=u){result.discarded.invalidBox++;continue}
+      if(pass&&((l<5&&r.x>0)||(u<5&&r.y>0)||(rr>635&&r.x+r.w<snapshot.width)||(bb>635&&r.y+r.h<snapshot.height))){result.discarded.cropEdge++;continue}
+      const mask=maskOutline(maskValues,maskShape,i,{l,u,rr,bb},r);
+      result.candidates.push({id:pass+'-'+i,x:r.x+l*r.w/SIZE,y:r.y+u*r.h/SIZE,w:(rr-l)*r.w/SIZE,h:(bb-u)*r.h/SIZE,score,pass,localBox:[l,u,rr,bb],...mask});
+    }
+    return result;
+  }finally{for(const v of Object.values(out||{}))v.dispose?.();tensor.dispose?.()}
+}
+function repeatedOutput(p,q){return p.inputHash!==q.inputHash&&p.rawCount>0&&q.rawCount>0&&p.outputHash===q.outputHash}
+$('scan').onclick=async()=>{
+  if(state.phase!=='idle'||!state.photo||!state.session)return;
+  lock('scanning');resetResults();drawPhoto();
+  const snapshot=state.photo,mode=$('mode').value,scanId=++state.scanNumber,
+    modelName=state.modelName,modelFile=state.modelFile,started=performance.now(),passes=[],warnings=[];
+  const crops=cropPlan(snapshot.width,snapshot.height,mode);
+  $('progress').hidden=false;$('progress').max=crops.length;$('progress').value=0;
+  try{
+    for(let i=0;i<crops.length;i++){
+      $('count').textContent='Scanning · '+(i+1)+' of '+crops.length;
+      await sleep(40);
+      let p=await runCrop(snapshot,state.session,crops[i],i);
+      const comparisons=i===0?[state.previousFull].filter(Boolean):passes;
+      if(comparisons.some(q=>repeatedOutput(p,q))){
+        warnings.push('Pass '+(i+1)+' repeated an earlier output for different input pixels. Reloaded the model and retried.');
+        $('warning').textContent='Checking an unexpected repeated result…';
+        const old=state.session;state.session=null;await releaseSession(old);state.session=await newSession(modelFile);
+        p=await runCrop(snapshot,state.session,crops[i],i);
+        if(comparisons.some(q=>repeatedOutput(p,q)))throw Error('Repeated output persisted for different inputs. Scan rejected; reload the page and retry this photo.');
+      }
+      passes.push(p);$('progress').value=i+1;
+    }
+    if(state.photo!==snapshot||state.modelFile!==modelFile)throw Error('Photo or model changed during scan. Try again.');
+    state.previousFull={inputHash:passes[0].inputHash,outputHash:passes[0].outputHash,rawCount:passes[0].rawCount};
+    state.run={scanId,photo:snapshot,modelName,mode,elapsed:Math.round(performance.now()-started),passes,warnings,merged:null};
+    combine();$('warning').textContent=warnings.join(' ');$('progress').hidden=true;
+  }catch(e){resetResults();drawPhoto();$('count').textContent='Scan failed: '+e.message}
+  finally{lock('idle')}
+};
+function combine(){
+  if(!state.run)return;
+  state.run.merged=mergeCandidates(state.run.passes,+$('threshold').value);
+  state.review.clear();$('correct').value='';render();
+}
+function selected(){
+  const m=state.run?.merged;if(!m)return [];
+  return [...m.accepted.filter(b=>state.review.get(b.id)!==false),...m.rejected.filter(b=>state.review.get(b.id)===true)];
+}
+function draw(){
+  drawPhoto();if(!state.run)return;
+  const active=selected(),m=state.run.merged;
+  const chosen=new Set(active.map(b=>b.id));
+  const fw=Math.max(16,canvas.width/56);
+  ctx.lineWidth=Math.max(2,canvas.width/400);ctx.font='bold '+fw+'px system-ui';
+  function box(b,color,text,allowMask){
+    ctx.strokeStyle=color;
+    if(allowMask&&$('masks').checked&&b.edges.length){
+      ctx.beginPath();for(const e of b.edges){ctx.moveTo(e[0],e[1]);ctx.lineTo(e[2],e[3])}ctx.stroke();
+    }else ctx.strokeRect(b.x,b.y,b.w,b.h);
+    const y=Math.max(fw+4,b.y),width=ctx.measureText(text).width+10,x=clamp(b.x,0,Math.max(0,canvas.width-width));
+    ctx.fillStyle=color;ctx.fillRect(x,y-fw-3,width,fw+5);ctx.fillStyle='#092015';ctx.fillText(text,x+5,y-4);
+  }
+  if($('showRejected').checked){for(const b of [...m.accepted,...m.rejected])if(!chosen.has(b.id))box(b,'#ffc16d','× '+b.id,false)}
+  active.forEach(b=>box(b,b.origin==='full'?'#57ffa5':'#7bdfff',b.id+' '+Math.round(b.score*100)+'%',true));
+}
+function render(){
+  if(!state.run)return;
+  const {merged:m,passes,elapsed}=state.run,active=selected();
+  $('count').textContent=m.accepted.length+' automatic detections';
+  $('stats').hidden=false;$('baseCount').textContent=m.fullCount;$('addedCount').textContent=m.addedCount;$('reviewCount').textContent=active.length;
+  $('diag').textContent=m.rejected.length+' filtered candidates · '+active.filter(b=>b.edges.length).length+' actual mask outlines · '+passes.length+' passes · '+(elapsed/1000).toFixed(1)+' s';
+  $('reviewDetails').hidden=false;draw();metrics();renderReview();
+}
+function renderReview(){
+  const {accepted,rejected}=state.run.merged;const host=$('review');host.replaceChildren();
+  function item(b,auto){
+    const row=document.createElement('label');row.className='item';const check=document.createElement('input');check.type='checkbox';check.checked=state.review.has(b.id)?state.review.get(b.id):auto;check.disabled=state.phase!=='idle';
+    const title=document.createElement('span');title.textContent=b.id+' · '+Math.round(b.score*100)+'%';
+    const sub=document.createElement('small');sub.textContent=auto?(b.origin==='full'?'Full photo':'Added from crop'):'Filtered: '+b.reason;title.append(sub);
+    check.onchange=()=>{if(state.phase!=='idle')return;state.review.set(b.id,check.checked);$('reviewCount').textContent=selected().length;draw();};
+    row.append(check,title);host.append(row);
+  }
+  accepted.forEach(b=>item(b,true));rejected.forEach(b=>item(b,false));
+}
+$('resetReview').onclick=()=>{state.review.clear();render()};
+$('threshold').oninput=()=>{$('conf').textContent=Math.round(+$('threshold').value*100)+'%';if(state.run&&state.phase==='idle')combine()};
+$('mode').onchange=()=>{if(state.phase==='idle'){resetResults();drawPhoto();lock('idle')}};
+$('masks').onchange=$('showRejected').onchange=draw;
+function metrics(){
+  const a=$('truth').value,b=$('correct').value,m=state.run?.merged;
+  if(!m||a===''||b===''){$('metrics').textContent='';return null}
+  const actual=+a,tp=+b,n=m.accepted.length;
+  if(!Number.isInteger(actual)||actual<0||!Number.isInteger(tp)||tp<0||tp>Math.min(actual,n)){$('metrics').textContent='Check the counts.';return null}
+  const result={actual,truePositives:tp,falsePositives:n-tp,misses:actual-tp,precision:n?tp/n:null,recall:actual?tp/actual:null};
+  $('metrics').textContent='False detections: '+result.falsePositives+' · Misses: '+result.misses+' · Recall: '+(result.recall===null?'N/A':Math.round(result.recall*100)+'%');
+  return result;
+}
+$('truth').oninput=$('correct').oninput=metrics;
+function clean(b){const {edges,...other}=b;return {...other,outlineSegments:edges.length}}
+function reportData(){
+  const r=state.run,m=r.merged;
+  return {scanner:'TEST13 Mask R-CNN detection lab',schema:13,model:r.modelName,scanId:r.scanId,threshold:+$('threshold').value,mode:r.mode,filter:'full-photo anchor + conservative crop merge',elapsed:r.elapsed,imageSize:[r.photo.width,r.photo.height],originalImageSize:r.photo.originalSize,sourcePixelHash:r.photo.hash,warnings:r.warnings,passCounts:r.passes.map(p=>p.candidates.length),passes:r.passes.map(({candidates,...p})=>({...p,candidates:candidates.map(clean)})),fullPhotoCount:m.fullCount,cropAdditionCount:m.addedCount,regions:m.accepted.length,reviewedCount:selected().length,reviewOverrides:Array.from(state.review.entries()),evaluation:metrics(),detections:m.accepted.map(clean),suppressed:m.rejected.map(clean),reviewedDetections:selected().map(clean)};
+}
+$('report').onclick=()=>{
+  if(!state.run||state.phase!=='idle')return;
+  const blob=new Blob([JSON.stringify(reportData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='brick-scan-test13-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+lock('idle');
+</script>
+</body>
+</html>
