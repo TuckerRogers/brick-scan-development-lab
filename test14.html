@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brick Scan TEST14 – Detection Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1e293b;--ink:#f1f5f9;--muted:#b5c1d2;--mint:#a5e4bc;--line:#36455c}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);max-width:850px;margin:auto;padding:20px 16px 48px}h1{font-size:clamp(26px,7vw,36px);margin:0;letter-spacing:-.04em}.batch-file{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin:8px 0}.batch-file button{flex:1;text-align:left;background:transparent;color:var(--ink);border:0;padding:4px;min-width:0;overflow-wrap:anywhere;font-weight:500}.batch-file.selected{border-color:var(--mint);background:#243c3a}.batch-file .state{font-size:12px;color:var(--muted);flex:0 0 auto}.batch-file button:disabled{opacity:.75}.batch-file .state.error{color:#ffd18a}h2{font-size:19px;margin:0 0 12px}p{margin:8px 0}section{background:var(--panel);padding:16px;border-radius:14px;margin:15px 0;border:1px solid var(--line)}small,.muted{color:var(--muted)}a{color:var(--mint)}button,input,select{font:inherit;max-width:100%}button,select,input[type=number]{min-height:44px;padding:9px 12px;border-radius:9px;border:1px solid var(--line)}button{background:var(--mint);color:#11291b;font-weight:650;cursor:pointer;border:none}button.secondary{background:#33445b;color:var(--ink);border:1px solid #485b74}button:disabled{opacity:.4;cursor:default}label{display:block;margin:12px 0 6px}input[type=file]{display:block;width:100%;margin:10px 0 14px}input[type=range]{width:100%}select,input[type=number]{display:block;width:100%;background:#121c2b;color:var(--ink)}canvas{width:100%;height:auto;display:block;border-radius:9px;background:#0b121f;margin-top:12px}canvas[hidden]{display:none}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.actions button{flex:1}.status{color:var(--muted);overflow-wrap:anywhere}.warn{color:#ffd18a}.count{font-weight:700;font-size:21px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.stat{background:#131e30;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}.stat strong{display:block;font-size:24px}.stat small{font-size:12px}progress{height:8px;width:100%;accent-color:var(--mint)}details{margin:10px 0}summary{cursor:pointer}.review{max-height:310px;overflow:auto;padding:0 4px}.item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.item input{width:22px;height:22px;flex:0 0 auto}.item span{flex:1}.item button{min-height:36px;font-size:14px}.item small{display:block}.flag{color:#ffd18a}footer{font-size:13px;color:var(--muted)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Brick Scan / TEST14</h1><p class="muted">Batch testing · Up to four photos per scan</p></header>
+<section>
+<h2>1. Load your AI model</h2>
+<p class="muted">Use your existing <strong>brick-scan-test10.onnx</strong> file. No new model or paid API is required.</p>
+<input id="model" type="file" accept=".onnx,application/octet-stream">
+<button id="load">Load model</button>
+<p id="status" class="status" role="status">Waiting for model.</p>
+</section>
+<section>
+<h2>2. Scan photographs</h2>
+<p class="muted">Choose 1–4 photos in one selection. They are scanned one at a time.</p>
+<input id="photo" type="file" accept="image/*" multiple>
+<div class="actions"><button id="clearPhotos" class="secondary" disabled>Clear photos</button></div>
+<p id="photoStatus" class="status" role="status">No photographs selected.</p>
+<div id="queue" aria-label="Photo queue"></div>
+<label for="mode">Scan mode</label>
+<select id="mode"><option value="enhanced">Enhanced · full photo + 4 crops</option><option value="standard">Standard · full photo only</option></select>
+<label for="threshold">Confidence threshold: <strong id="conf">50%</strong></label>
+<input id="threshold" type="range" min="0.05" max="0.95" step="0.05" value="0.50">
+<small>Enhanced mode prioritizes full-photo detections and adds strong, separate crop discoveries.</small>
+<div class="actions"><button id="scan" disabled>Scan all photos</button><button id="stop" class="secondary" hidden>Stop after current photo</button></div>
+<p id="batchStatus" class="status" role="status"></p>
+<progress id="progress" value="0" max="5" hidden></progress>
+<p id="count" class="count" role="status"></p>
+<p id="warning" class="warn" role="status"></p>
+<div id="stats" class="stats" hidden><div class="stat"><strong id="baseCount">0</strong><small>Full photo</small></div><div class="stat"><strong id="addedCount">0</strong><small>Crop additions</small></div><div class="stat"><strong id="reviewCount">0</strong><small>After review</small></div></div>
+<label><input id="masks" type="checkbox" checked> Show real mask outlines when available</label>
+<label><input id="showRejected" type="checkbox"> Show filtered / manually removed boxes</label>
+<canvas id="canvas" hidden aria-label="Photograph with numbered detections"></canvas>
+<p id="diag" class="status"></p>
+<details id="reviewDetails" hidden><summary>Review detections</summary><p class="muted">Uncheck a false detection, or restore a filtered candidate. Overlapping boxes may represent the same piece.</p><button id="resetReview" class="secondary">Reset review</button><div class="review" id="review"></div></details>
+</section>
+<section>
+<h2>3. Evaluate & export</h2>
+<p class="muted">Optional: enter the real and correct piece counts for the selected result. Tap another completed photo above to evaluate it separately.</p>
+<div class="row"><div><label for="truth">Actual LEGO pieces</label><input id="truth" type="number" min="0" step="1" inputmode="numeric"></div><div><label for="correct">Correct automatic detections</label><input id="correct" type="number" min="0" step="1" inputmode="numeric"></div></div>
+<p id="metrics" role="status"></p>
+<label><input id="includePreviews" type="checkbox" checked> Include small original-photo previews in the JSON</label>
+<small>Previews let us inspect the detections without separate screenshots. Uncheck to export detection data only.</small>
+<div class="actions"><button id="report" disabled>Export combined JSON report</button></div>
+<p id="reportStatus" class="status" role="status"></p>
+</section>
+<footer>Inference and photos stay in your browser. The ONNX Runtime code is loaded from a CDN, so an internet connection may be required to open or reload the page. This test identifies individual pieces, not LEGO part IDs, studs, dimensions or build instructions. <a href="https://onnxruntime.ai/">ONNX Runtime</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d'), SIZE=640;
+const state={batch:[],activeIndex:-1,batchSettings:null,batchStarted:null,batchEnded:null,stopRequested:false,phase:'idle',session:null,modelFile:null,modelName:'',photo:null,run:null,review:new Map(),previousFull:null,scanNumber:0};
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const round=(x,n=4)=>Number.isFinite(x)?+x.toFixed(n):null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function lock(phase){
+  state.phase=phase;const busy=phase!=='idle';
+  for(const id of ['model','load','photo','mode','threshold','truth','correct','resetReview','showRejected','masks','includePreviews'])$(id).disabled=busy;
+  $('clearPhotos').disabled=busy||!state.batch.length;
+  $('scan').disabled=busy||!state.session||!state.batch.length;
+  $('report').disabled=busy||!state.batch.some(e=>e.status==='complete'||e.status==='error');
+  $('stop').hidden=phase!=='batch scan';$('stop').disabled=state.stopRequested;
+  document.querySelectorAll('#review input,#review button').forEach(e=>e.disabled=busy);
+  renderQueue();
+}
+function renderQueue(){
+ const host=$('queue');host.replaceChildren();
+ state.batch.forEach((e,i)=>{
+  const row=document.createElement('div');row.className='batch-file'+(state.activeIndex===i?' selected':'');
+  const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+e.name;
+  b.disabled=state.phase!=='idle'||e.status!=='complete';b.onclick=()=>selectResult(i);
+  const badge=document.createElement('span');badge.className='state'+(e.status==='error'?' error':'');
+  badge.textContent=e.status==='complete'?e.run.merged.accepted.length+' found':e.status==='scanning'?'Scanning…':e.status==='error'?'Failed':e.status==='stopped'?'Not scanned':'Queued';
+  if(e.error){row.title=e.error;const detail=document.createElement('small');detail.textContent=e.error;detail.style.display='block';b.append(detail)}
+  row.append(b,badge);host.append(row);
+ });
+}
+function clearBatch(){
+ for(const e of state.batch){if(e.run?.photo?.source){e.run.photo.source.width=1;e.run.photo.source.height=1}}
+ state.batch=[];state.activeIndex=-1;state.batchSettings=null;state.batchStarted=null;state.batchEnded=null;state.photo=null;
+ resetResults();drawPhoto();$('photoStatus').textContent='No photographs selected.';$('batchStatus').textContent='';$('reportStatus').textContent='';$('truth').value='';
+}
+function selectResult(i){
+ if(state.phase!=='idle'||state.batch[i]?.status!=='complete')return;
+ const e=state.batch[i];
+ state.activeIndex=i;state.run=e.run;state.photo=e.run.photo;state.review=e.review;
+ $('truth').value=e.actual;$('correct').value=e.correct;
+ $('warning').textContent=e.run.warnings.join(' ');
+ render();lock('idle');
+}
+function resetResults(){
+  state.run=null;state.review=new Map();$('count').textContent='';$('warning').textContent='';$('diag').textContent='';$('metrics').textContent='';$('correct').value='';$('stats').hidden=true;$('reviewDetails').hidden=true;$('review').replaceChildren();$('report').disabled=true;$('progress').hidden=true;
+}
+function drawPhoto(){
+  if(!state.photo){canvas.hidden=true;return}
+  canvas.hidden=false;
+  if(canvas.width!==state.photo.width)canvas.width=state.photo.width;
+  if(canvas.height!==state.photo.height)canvas.height=state.photo.height;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(state.photo.source,0,0,canvas.width,canvas.height);
+}
+async function newSession(file){
+  if(typeof ort==='undefined')throw Error('ONNX Runtime did not load. Check your internet connection and reload.');
+  ort.env.wasm.numThreads=1;
+  ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  const bytes=await file.arrayBuffer();
+  const s=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
+  if(!s.inputNames.includes('image')||!['boxes','scores','labels'].every(n=>s.outputNames.includes(n))){await releaseSession(s);throw Error('This model is incompatible. Select brick-scan-test10.onnx.')}
+  return s;
+}
+async function releaseSession(s){if(s?.release)await s.release()}
+$('load').onclick=async()=>{
+  if(state.phase!=='idle')return;
+  const f=$('model').files[0];if(!f){$('status').textContent='Choose an ONNX model first.';return}
+  lock('loading model');resetBatchResults();
+  try{
+    $('status').textContent='Loading model…';const old=state.session;state.session=null;state.modelFile=null;state.previousFull=null;
+    await releaseSession(old);state.session=await newSession(f);state.modelFile=f;state.modelName=f.name;
+    $('status').textContent='Model loaded: '+f.name;
+  }catch(e){$('status').textContent='Load failed: '+e.message}
+  finally{lock('idle')}
+};
+function hashBytes(a){
+  // Hash every input byte (not a photo identifier from the filename).
+  let h=2166136261>>>0,g=0x9e3779b9;
+  for(let i=0;i<a.length;i++){h=Math.imul(h^a[i],16777619);g=(Math.imul(g,31)+a[i])|0}
+  return (h>>>0).toString(16).padStart(8,'0')+(g>>>0).toString(16).padStart(8,'0');
+}
+async function decodePhoto(file){
+ let url,source;
+ try{
+  url=URL.createObjectURL(file);
+  const image=new Image();image.src=url;
+  if(image.decode)await image.decode();else if(!image.complete)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Cannot open photo'))});
+  const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)throw Error('Photo has no pixels');
+  const scale=Math.min(1,1600/Math.max(w,h));source=document.createElement('canvas');
+  source.width=Math.max(1,Math.round(w*scale));source.height=Math.max(1,Math.round(h*scale));
+  const c=source.getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0,source.width,source.height);
+  const pixels=c.getImageData(0,0,source.width,source.height).data;
+  return Object.freeze({source,width:source.width,height:source.height,hash:hashBytes(pixels),originalSize:[w,h]});
+ }catch(e){if(source){source.width=1;source.height=1}throw e}
+ finally{if(url)URL.revokeObjectURL(url)}
+}
+function reducedPhoto(snapshot){
+ const scale=Math.min(1,1080/Math.max(snapshot.width,snapshot.height)),preview=document.createElement('canvas');
+ preview.width=Math.max(1,Math.round(snapshot.width*scale));preview.height=Math.max(1,Math.round(snapshot.height*scale));
+ preview.getContext('2d').drawImage(snapshot.source,0,0,preview.width,preview.height);
+ return Object.freeze({...snapshot,source:preview});
+}
+function resetBatchResults(){
+ for(const e of state.batch){
+  if(e.run?.photo?.source){e.run.photo.source.width=1;e.run.photo.source.height=1}
+  e.status='queued';e.run=null;e.error=null;e.review=new Map();e.actual='';e.correct='';
+ }
+ state.activeIndex=-1;state.batchSettings=null;state.batchStarted=null;state.batchEnded=null;state.photo=null;
+ resetResults();drawPhoto();$('truth').value='';$('reportStatus').textContent='';$('batchStatus').textContent='';
+}
+$('photo').onchange=()=>{
+ if(state.phase!=='idle')return;
+ const files=Array.from($('photo').files||[]);if(!files.length)return;
+ if(files.length>4){$('photoStatus').textContent='Select at most four photos. Your previous selection is unchanged.';$('photo').value='';return}
+ clearBatch();
+ state.batch=files.map((file,i)=>({id:'photo-'+(i+1),file,name:file.name||('Photo '+(i+1)),status:'queued',run:null,error:null,review:new Map(),actual:'',correct:''}));
+ $('photoStatus').textContent=files.length+' photo'+(files.length===1?'':'s')+' selected. Choose Scan all photos when ready.';
+ lock('idle');
+};
+$('clearPhotos').onclick=()=>{if(state.phase!=='idle')return;clearBatch();$('photo').value='';lock('idle')};
+const area=b=>b.w*b.h;
+function intersection(a,b){return Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))}
+function compare(a,b){
+  const v=intersection(a,b),sm=Math.min(area(a),area(b)),lg=Math.max(area(a),area(b));
+  const dx=Math.abs(a.x+a.w/2-b.x-b.w/2),dy=Math.abs(a.y+a.h/2-b.y-b.h/2);
+  return {iou:v/(area(a)+area(b)-v||1),contain:v/(sm||1),ratio:sm/(lg||1),close:dx<.35*Math.max(a.w,b.w)&&dy<.35*Math.max(a.h,b.h)};
+}
+function duplicate(a,b){
+  const p=compare(a,b);
+  if(p.iou>=.45)return 'overlapping detection';
+  if(p.contain>=.87&&p.ratio>=.42&&p.close)return 'same object at different scale';
+  // A small candidate wholly inside a larger, confidently found piece can be a fragment.
+  if(p.contain>=.93&&p.ratio<.72&&((area(a)>=area(b)&&a.score>=.80)||(area(b)>area(a)&&b.score>=.80)))return 'contained/fragment candidate';
+  return null;
+}
+function mergeCandidates(passes,threshold){
+  const accepted=[],rejected=[],reject=(b,reason,match)=>rejected.push({...b,reason,match:match?.id||null});
+  const eligible=passes.flatMap(p=>p.candidates).filter(b=>b.score>=threshold);
+  // Preserve complete-photo anchors; never replace them with an overlapping crop.
+  for(const b of eligible.filter(b=>b.pass===0).sort((a,b)=>b.score-a.score)){
+    const hit=accepted.find(a=>duplicate(a,b));
+    if(hit)reject(b,duplicate(hit,b),hit);else accepted.push({...b,origin:'full'});
+  }
+  const fullCount=accepted.length;
+  for(const b of eligible.filter(b=>b.pass!==0).sort((a,b)=>b.score-a.score)){
+    const hit=accepted.find(a=>duplicate(a,b));
+    if(hit){reject(b,duplicate(hit,b),hit);continue}
+    // Even when its shape is not identical, a crop commonly sees part of a known piece.
+    const blocked=accepted.find(a=>{
+      const p=compare(a,b);
+      return p.contain>=.78&&(p.close||p.ratio<.65);
+    });
+    if(blocked){reject(b,'ambiguous overlap with an existing piece',blocked);continue}
+    const support=eligible.some(a=>a.pass!==0&&a.pass!==b.pass&&compare(a,b).iou>=.5);
+    if(b.score<Math.max(threshold,.90)&&!(support&&b.score>=Math.max(threshold,.65))){reject(b,'crop-only candidate needs stronger evidence');continue}
+    accepted.push({...b,origin:'crop',corroborated:support});
+  }
+  accepted.sort((a,b)=>a.y-b.y||a.x-b.x);
+  return {accepted,rejected,fullCount,addedCount:accepted.length-fullCount};
+}
+function cropPlan(w,h,mode){
+  const crops=[{x:0,y:0,w,h}];
+  if(mode==='enhanced'){
+    const cw=Math.ceil(w*.6),ch=Math.ceil(h*.6);
+    for(const y of [0,h-ch])for(const x of [0,w-cw])crops.push({x,y,w:cw,h:ch});
+  }
+  return crops;
+}
+function signature(boxes,scores,labels){
+  // Use copied data before another inference is launched.
+  const s=JSON.stringify([Array.from(boxes),Array.from(scores),Array.from(labels,Number)]);
+  return hashBytes(new TextEncoder().encode(s));
+}
+function maskOutline(maskValues,shape,index,local,r){
+  if(!maskValues||!(shape.length===3||shape.length===4&&shape[1]===1))return {edges:[],mask:{state:'missing or unsupported'}};
+  const mh=shape[shape.length-2],mw=shape[shape.length-1],off=index*mw*mh;
+  if(!mw||!mh||off+mw*mh>maskValues.length)return {edges:[],mask:{state:'invalid shape'}};
+  const full=mw>=SIZE/2&&mh>=SIZE/2,ox=full?0:local.l,oy=full?0:local.u,sw=full?SIZE:local.rr-local.l,sh=full?SIZE:local.bb-local.u;
+  let min=Infinity,max=-Infinity,positive=0,overThreshold=0,finite=0;
+  // Inspect the entire mask plane to distinguish zero-valued masks from a bad bounding-box assumption.
+  for(let j=0;j<mw*mh;j++){const v=Number(maskValues[off+j]);if(!Number.isFinite(v))continue;finite++;min=Math.min(min,v);max=Math.max(max,v);if(v>0)positive++;if(v>=.5)overThreshold++}
+  const info={shape:[mh,mw],mapping:full?'full crop':'box relative',min:round(min,7),max:round(max,7),finite,positive,aboveHalf:overThreshold};
+  // Only render genuine >=0.5 mask values. No artificial polygons from boxes or arbitrary thresholding.
+  if(!overThreshold||finite!==mw*mh)return {edges:[],mask:{...info,state:'no usable mask at 0.5'}};
+  const step=Math.max(1,Math.ceil(Math.max(mw,mh)/160)),edges=[];
+  const on=(x,y)=>x>=0&&y>=0&&x<mw&&y<mh&&Number(maskValues[off+y*mw+x])>=.5;
+  const edge=(x,y,a,b)=>edges.push([r.x+(ox+x*sw/mw)*r.w/SIZE,r.y+(oy+y*sh/mh)*r.h/SIZE,r.x+(ox+a*sw/mw)*r.w/SIZE,r.y+(oy+b*sh/mh)*r.h/SIZE]);
+  const x0=full?Math.max(0,Math.floor(local.l*mw/SIZE)-step):0,y0=full?Math.max(0,Math.floor(local.u*mh/SIZE)-step):0;
+  const x1=full?Math.min(mw,Math.ceil(local.rr*mw/SIZE)+step):mw,y1=full?Math.min(mh,Math.ceil(local.bb*mh/SIZE)+step):mh;
+  let hits=0;
+  for(let y=y0;y<y1;y+=step)for(let x=x0;x<x1;x+=step){
+    if(!on(x,y))continue;hits++;
+    const a=Math.min(mw,x+step),b=Math.min(mh,y+step);
+    if(!on(x-step,y))edge(x,y,x,b);
+    if(!on(x+step,y))edge(a,y,a,b);
+    if(!on(x,y-step))edge(x,y,a,y);
+    if(!on(x,y+step))edge(x,b,a,b);
+  }
+  return {edges,mask:{...info,sampledHitsInBox:hits,state:edges.length?'outline available':'nonzero but not outlined in box'}};
+}
+async function runCrop(snapshot,session,r,pass){
+  const t=document.createElement('canvas');t.width=t.height=SIZE;
+  const x=t.getContext('2d',{willReadFrequently:true});
+  x.drawImage(snapshot.source,r.x,r.y,r.w,r.h,0,0,SIZE,SIZE);
+  const rgba=x.getImageData(0,0,SIZE,SIZE).data,inputHash=hashBytes(rgba),n=SIZE*SIZE,data=new Float32Array(n*3);
+  for(let i=0;i<n;i++){data[i]=rgba[4*i]/255;data[n+i]=rgba[4*i+1]/255;data[2*n+i]=rgba[4*i+2]/255}
+  t.width=t.height=1;
+  const tensor=new ort.Tensor('float32',data,[3,SIZE,SIZE]);
+  let out;
+  try{
+    out=await session.run({image:tensor});
+    if(!out.boxes||!out.scores||!out.labels||out.boxes.dims.length!==2||out.boxes.dims[1]!==4)throw Error('Unexpected model output format');
+    const d=Float32Array.from(out.boxes.data),sc=Float32Array.from(out.scores.data),lab=Array.from(out.labels.data,Number);
+    if(d.length!==sc.length*4||lab.length!==sc.length)throw Error('Mismatched model output lengths');
+    const maskShape=out.masks?Array.from(out.masks.dims):[],maskType=out.masks?.type||null;
+    const maskValues=out.masks&&maskShape[0]===sc.length?out.masks.data:null;
+    const result={pass,crop:{...r},inputHash,outputHash:signature(d,sc,lab),rawCount:sc.length,maskShape,maskType,discarded:{lowScore:0,label:0,invalidBox:0,cropEdge:0},candidates:[]};
+    for(let i=0;i<sc.length;i++){
+      const score=sc[i];if(!Number.isFinite(score)||score<.05){result.discarded.lowScore++;continue}
+      if(lab[i]!==1){result.discarded.label++;continue}
+      const xy=Array.from(d.slice(i*4,i*4+4));if(!xy.every(Number.isFinite)){result.discarded.invalidBox++;continue}
+      const [l,u,rr,bb]=xy.map(v=>clamp(v,0,SIZE));
+      if(rr<=l||bb<=u){result.discarded.invalidBox++;continue}
+      if(pass&&((l<5&&r.x>0)||(u<5&&r.y>0)||(rr>635&&r.x+r.w<snapshot.width)||(bb>635&&r.y+r.h<snapshot.height))){result.discarded.cropEdge++;continue}
+      const mask=maskOutline(maskValues,maskShape,i,{l,u,rr,bb},r);
+      result.candidates.push({id:pass+'-'+i,x:r.x+l*r.w/SIZE,y:r.y+u*r.h/SIZE,w:(rr-l)*r.w/SIZE,h:(bb-u)*r.h/SIZE,score,pass,localBox:[l,u,rr,bb],...mask});
+    }
+    return result;
+  }finally{for(const v of Object.values(out||{}))v.dispose?.();tensor.dispose?.()}
+}
+function repeatedOutput(p,q){return p.inputHash!==q.inputHash&&p.rawCount>0&&q.rawCount>0&&p.outputHash===q.outputHash}
+async function scanOne(snapshot,settings,onPass){
+ const {mode,threshold,modelName,modelFile}=settings,scanId=++state.scanNumber,
+   started=performance.now(),passes=[],warnings=[],crops=cropPlan(snapshot.width,snapshot.height,mode);
+ $('progress').max=crops.length;$('progress').value=0;
+ for(let i=0;i<crops.length;i++){
+  onPass(i,crops.length);await sleep(40);
+  if(!state.session)state.session=await newSession(modelFile);
+  let p=await runCrop(snapshot,state.session,crops[i],i);
+  const comparisons=i===0?[state.previousFull].filter(Boolean):passes;
+  if(comparisons.some(q=>repeatedOutput(p,q))){
+   warnings.push('Pass '+(i+1)+' repeated an earlier output for different input pixels. Reloaded the model and retried.');
+   $('warning').textContent='Checking an unexpected repeated result…';
+   const old=state.session;state.session=null;await releaseSession(old);state.session=await newSession(modelFile);
+   p=await runCrop(snapshot,state.session,crops[i],i);
+   if(comparisons.some(q=>repeatedOutput(p,q)))throw Error('Repeated output persisted for different inputs. Scan rejected.');
+  }
+  passes.push(p);$('progress').value=i+1;
+ }
+ state.previousFull={inputHash:passes[0].inputHash,outputHash:passes[0].outputHash,rawCount:passes[0].rawCount};
+ return {scanId,photo:snapshot,modelName,mode,threshold,elapsed:Math.round(performance.now()-started),passes,warnings,merged:mergeCandidates(passes,threshold)};
+}
+$('stop').onclick=()=>{if(state.phase!=='batch scan')return;state.stopRequested=true;$('stop').disabled=true;$('batchStatus').textContent+=' · stopping after this photo'};
+$('scan').onclick=async()=>{
+ if(state.phase!=='idle'||!state.batch.length||!state.session)return;
+ resetBatchResults();
+ state.stopRequested=false;state.batchStarted=new Date().toISOString();state.batchSettings={mode:$('mode').value,threshold:+$('threshold').value,modelName:state.modelName};
+ const settings={...state.batchSettings,modelFile:state.modelFile};
+ lock('batch scan');$('progress').hidden=false;
+ try{
+  for(let i=0;i<state.batch.length;i++){
+   const e=state.batch[i];if(state.stopRequested){e.status='stopped';continue}
+   let snapshot;
+   state.activeIndex=i;e.status='scanning';renderQueue();
+   $('batchStatus').textContent='Photo '+(i+1)+' of '+state.batch.length+' · opening…';$('count').textContent='';$('warning').textContent='';
+   try{
+    snapshot=await decodePhoto(e.file);
+    state.photo=snapshot;drawPhoto();
+    const run=await scanOne(snapshot,settings,(pass,total)=>{
+     $('batchStatus').textContent='Photo '+(i+1)+' of '+state.batch.length+' · pass '+(pass+1)+' of '+total+(state.stopRequested?' · stopping after this photo':'');
+     $('count').textContent='Scanning '+e.name;
+    });
+    const preview=reducedPhoto(snapshot);
+    e.run={...run,photo:preview};e.status='complete';
+   }catch(error){e.status='error';e.error=error?.message||String(error);e.run=null}
+   finally{
+    if(snapshot){snapshot.source.width=1;snapshot.source.height=1}
+    state.photo=null;drawPhoto();renderQueue();
+   }
+  }
+ }finally{
+  state.batchEnded=new Date().toISOString();
+  const done=state.batch.filter(e=>e.status==='complete').length,failed=state.batch.filter(e=>e.status==='error').length,stopped=state.batch.filter(e=>e.status==='stopped').length;
+  $('batchStatus').textContent=done+' of '+state.batch.length+' scanned'+(failed?' · '+failed+' failed':'')+(stopped?' · '+stopped+' not scanned':'');
+  $('count').textContent='';$('progress').hidden=true;$('warning').textContent='';
+  state.activeIndex=-1;state.photo=null;state.run=null;
+  lock('idle');
+  const first=state.batch.findIndex(e=>e.status==='complete');if(first>=0)selectResult(first);else $('warning').textContent='No photos completed. Check the photo queue and export the error report.';
+ }
+};
+function selected(){
+  const m=state.run?.merged;if(!m)return [];
+  return [...m.accepted.filter(b=>state.review.get(b.id)!==false),...m.rejected.filter(b=>state.review.get(b.id)===true)];
+}
+function draw(){
+  drawPhoto();if(!state.run)return;
+  const active=selected(),m=state.run.merged;
+  const chosen=new Set(active.map(b=>b.id));
+  const fw=Math.max(16,canvas.width/56);
+  ctx.lineWidth=Math.max(2,canvas.width/400);ctx.font='bold '+fw+'px system-ui';
+  function box(b,color,text,allowMask){
+    ctx.strokeStyle=color;
+    if(allowMask&&$('masks').checked&&b.edges.length){
+      ctx.beginPath();for(const e of b.edges){ctx.moveTo(e[0],e[1]);ctx.lineTo(e[2],e[3])}ctx.stroke();
+    }else ctx.strokeRect(b.x,b.y,b.w,b.h);
+    const y=Math.max(fw+4,b.y),width=ctx.measureText(text).width+10,x=clamp(b.x,0,Math.max(0,canvas.width-width));
+    ctx.fillStyle=color;ctx.fillRect(x,y-fw-3,width,fw+5);ctx.fillStyle='#092015';ctx.fillText(text,x+5,y-4);
+  }
+  if($('showRejected').checked){for(const b of [...m.accepted,...m.rejected])if(!chosen.has(b.id))box(b,'#ffc16d','× '+b.id,false)}
+  active.forEach(b=>box(b,b.origin==='full'?'#57ffa5':'#7bdfff',b.id+' '+Math.round(b.score*100)+'%',true));
+}
+function render(){
+  if(!state.run)return;
+  const {merged:m,passes,elapsed}=state.run,active=selected();
+  $('count').textContent=m.accepted.length+' automatic detections · photo '+(state.activeIndex+1);
+  $('stats').hidden=false;$('baseCount').textContent=m.fullCount;$('addedCount').textContent=m.addedCount;$('reviewCount').textContent=active.length;
+  $('diag').textContent=m.rejected.length+' filtered candidates · '+active.filter(b=>b.edges.length).length+' actual mask outlines · '+passes.length+' passes · '+(elapsed/1000).toFixed(1)+' s';
+  $('reviewDetails').hidden=false;draw();metrics();renderReview();
+}
+function renderReview(){
+  const {accepted,rejected}=state.run.merged;const host=$('review');host.replaceChildren();
+  function item(b,auto){
+    const row=document.createElement('label');row.className='item';const check=document.createElement('input');check.type='checkbox';check.checked=state.review.has(b.id)?state.review.get(b.id):auto;check.disabled=state.phase!=='idle';
+    const title=document.createElement('span');title.textContent=b.id+' · '+Math.round(b.score*100)+'%';
+    const sub=document.createElement('small');sub.textContent=auto?(b.origin==='full'?'Full photo':'Added from crop'):'Filtered: '+b.reason;title.append(sub);
+    check.onchange=()=>{if(state.phase!=='idle')return;state.review.set(b.id,check.checked);$('reviewCount').textContent=selected().length;draw();};
+    row.append(check,title);host.append(row);
+  }
+  accepted.forEach(b=>item(b,true));rejected.forEach(b=>item(b,false));
+}
+$('resetReview').onclick=()=>{if(state.phase==='idle'){state.review.clear();render()}};
+function settingsChanged(){
+ $('conf').textContent=Math.round(+$('threshold').value*100)+'%';
+ if(state.batchSettings&&($('mode').value!==state.batchSettings.mode||+$('threshold').value!==state.batchSettings.threshold)){
+  $('reportStatus').textContent='Existing reports retain their original settings. New settings apply when you scan the batch again.';
+ }else $('reportStatus').textContent='';
+}
+$('threshold').oninput=$('mode').onchange=settingsChanged;
+$('masks').onchange=$('showRejected').onchange=draw;
+function evaluationFor(e){
+ const a=e.actual,b=e.correct,m=e.run?.merged;
+ if(!m||a===''||b==='')return null;
+ const actual=+a,tp=+b,n=m.accepted.length;
+ if(!Number.isInteger(actual)||actual<0||!Number.isInteger(tp)||tp<0||tp>Math.min(actual,n))return null;
+ return {actual,truePositives:tp,falsePositives:n-tp,misses:actual-tp,precision:n?tp/n:null,recall:actual?tp/actual:null};
+}
+function metrics(){
+ const e=state.batch[state.activeIndex];
+ if(!e||!e.run){$('metrics').textContent='';return null}
+ e.actual=$('truth').value;e.correct=$('correct').value;
+ const result=evaluationFor(e);
+ $('metrics').textContent=result?'False detections: '+result.falsePositives+' · Misses: '+result.misses+' · Recall: '+(result.recall===null?'N/A':Math.round(result.recall*100)+'%'):(e.actual!==''&&e.correct!==''?'Check the counts.':'');
+ return result;
+}
+$('truth').oninput=$('correct').oninput=metrics;
+function clean(b){const {edges,...other}=b;return {...other,outlineSegments:edges.length}}
+function reportEntry(e,includePreview){
+ const base={photoId:e.id,filename:e.name,status:e.status};
+ if(!e.run)return {...base,error:e.error};
+ const r=e.run,m=r.merged,active=[...m.accepted.filter(b=>e.review.get(b.id)!==false),...m.rejected.filter(b=>e.review.get(b.id)===true)];
+ const preview=includePreview?{mimeType:'image/jpeg',width:r.photo.source.width,height:r.photo.source.height,dataUrl:r.photo.source.toDataURL('image/jpeg',.76)}:null;
+ return {...base,scanId:r.scanId,model:r.modelName,threshold:r.threshold,mode:r.mode,filter:'full-photo anchor + conservative crop merge',elapsed:r.elapsed,imageSize:[r.photo.width,r.photo.height],originalImageSize:r.photo.originalSize,sourcePixelHash:r.photo.hash,warnings:r.warnings,passCounts:r.passes.map(p=>p.candidates.length),passes:r.passes.map(({candidates,...p})=>({...p,candidates:candidates.map(clean)})),fullPhotoCount:m.fullCount,cropAdditionCount:m.addedCount,regions:m.accepted.length,reviewedCount:active.length,reviewOverrides:Array.from(e.review.entries()),evaluation:evaluationFor(e),detections:m.accepted.map(clean),suppressed:m.rejected.map(clean),reviewedDetections:active.map(clean),preview};
+}
+function reportData(){
+ const results=state.batch.map(e=>reportEntry(e,$('includePreviews').checked));
+ const completed=results.filter(e=>e.status==='complete');
+ return {scanner:'TEST14 Mask R-CNN batch detection lab',schema:14,model:state.batchSettings?.modelName,threshold:state.batchSettings?.threshold,mode:state.batchSettings?.mode,startedAt:state.batchStarted,finishedAt:state.batchEnded,photoCount:results.length,completedCount:completed.length,failedCount:results.filter(e=>e.status==='error').length,notScannedCount:results.filter(e=>e.status==='stopped'||e.status==='queued').length,totalRegions:completed.reduce((a,e)=>a+e.regions,0),totalInferenceMs:completed.reduce((a,e)=>a+e.elapsed,0),includesPhotoPreviews:$('includePreviews').checked,coordinateSystem:'Detection boxes use imageSize pixels; preview is scaled from that image.',results};
+}
+$('report').onclick=()=>{
+ if(state.phase!=='idle'||!state.batch.some(e=>e.status==='complete'||e.status==='error'))return;
+ try{
+  const blob=new Blob([JSON.stringify(reportData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='brick-scan-test14-batch-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $('reportStatus').textContent='Combined report prepared ('+(blob.size/1024).toFixed(0)+' KB). Check your Downloads.';
+ }catch(e){$('reportStatus').textContent='Export failed: '+e.message}
+};
+lock('idle');
+</script>
+</body>
+</html>
