@@ -1,0 +1,1409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brick Scan TEST21 – Detection Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1e293b;--ink:#f1f5f9;--muted:#b5c1d2;--mint:#a5e4bc;--line:#36455c}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);max-width:850px;margin:auto;padding:20px 16px 48px}h1{font-size:clamp(26px,7vw,36px);margin:0;letter-spacing:-.04em}.batch-file{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin:8px 0}.batch-file button{flex:1;text-align:left;background:transparent;color:var(--ink);border:0;padding:4px;min-width:0;overflow-wrap:anywhere;font-weight:500}.batch-file.selected{border-color:var(--mint);background:#243c3a}.batch-file .state{font-size:12px;color:var(--muted);flex:0 0 auto}.batch-file button:disabled{opacity:.75}.batch-file .state.error{color:#ffd18a}h2{font-size:19px;margin:0 0 12px}p{margin:8px 0}section{background:var(--panel);padding:16px;border-radius:14px;margin:15px 0;border:1px solid var(--line)}small,.muted{color:var(--muted)}a{color:var(--mint)}button,input,select{font:inherit;max-width:100%}button,select,input[type=number]{min-height:44px;padding:9px 12px;border-radius:9px;border:1px solid var(--line)}button{background:var(--mint);color:#11291b;font-weight:650;cursor:pointer;border:none}button.secondary{background:#33445b;color:var(--ink);border:1px solid #485b74}button:disabled{opacity:.4;cursor:default}label{display:block;margin:12px 0 6px}input[type=file]{display:block;width:100%;margin:10px 0 14px}input[type=range]{width:100%}select,input[type=number]{display:block;width:100%;background:#121c2b;color:var(--ink)}canvas{width:100%;height:auto;display:block;border-radius:9px;background:#0b121f;margin-top:12px}canvas[hidden]{display:none}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.actions button{flex:1}.status{color:var(--muted);overflow-wrap:anywhere}.warn{color:#ffd18a}.count{font-weight:700;font-size:21px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.stat{background:#131e30;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}.stat strong{display:block;font-size:24px}.stat small{font-size:12px}progress{height:8px;width:100%;accent-color:var(--mint)}details{margin:10px 0}summary{cursor:pointer}.review{max-height:310px;overflow:auto;padding:0 4px}.item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.item input{width:22px;height:22px;flex:0 0 auto}.item span{flex:1}.item button{min-height:36px;font-size:14px}.item small{display:block}.flag{color:#ffd18a}.outlineLegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}.strongOutline{color:#57ffa5}.uncertainOutline{color:#ffd166}.modelOutline{color:#c8a7ff}.noOutline{color:#e0e8f7}footer{font-size:13px;color:var(--muted)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Brick Scan / TEST21</h1><p class="muted">Batch testing · New backgrounds & richer piece measurements</p></header>
+<section>
+<h2>1. Load your AI model</h2>
+<p class="muted">Use your existing <strong>brick-scan-test10.onnx</strong> file. No new model or paid API is required.</p>
+<input id="model" type="file" accept=".onnx,application/octet-stream">
+<button id="load">Load model</button>
+<p id="status" class="status" role="status">Waiting for model.</p>
+</section>
+<section>
+<h2>2. Scan photographs</h2>
+<p class="muted">Choose 1–4 photos in one selection. They are scanned one at a time.</p>
+<input id="photo" type="file" accept="image/*" multiple>
+<div class="actions"><button id="clearPhotos" class="secondary" disabled>Clear photos</button></div>
+<p id="photoStatus" class="status" role="status">No photographs selected.</p>
+<div id="queue" aria-label="Photo queue"></div>
+<label for="mode">Scan mode</label>
+<select id="mode"><option value="enhanced">Enhanced · full photo + 4 crops</option><option value="standard">Standard · full photo only</option></select>
+<label for="threshold">Confidence threshold: <strong id="conf">50%</strong></label>
+<input id="threshold" type="range" min="0.05" max="0.95" step="0.05" value="0.50">
+<small>Enhanced mode prioritizes full-photo detections and adds strong, separate crop discoveries.</small>
+<div class="actions"><button id="scan" disabled>Scan all photos</button><button id="stop" class="secondary" hidden>Stop after current photo</button></div>
+<p id="batchStatus" class="status" role="status"></p>
+<progress id="progress" value="0" max="5" hidden></progress>
+<p id="count" class="count" role="status"></p>
+<p id="warning" class="warn" role="status"></p>
+<div id="stats" class="stats" hidden><div class="stat"><strong id="baseCount">0</strong><small>Full photo</small></div><div class="stat"><strong id="addedCount">0</strong><small>Crop additions</small></div><div class="stat"><strong id="reviewCount">0</strong><small>After review</small></div></div>
+<label><input id="masks" type="checkbox" checked> Show piece silhouettes (uncheck for detection boxes)</label>
+<div class="outlineLegend"><span class="strongOutline">● Estimated outline</span><span class="uncertainOutline">● Uncertain outline</span><span class="modelOutline">● AI mask</span><span class="noOutline">□ Box only</span></div>
+<small>Estimated outlines use photo colors and edges, not the model's mask output. They are not exact part dimensions.</small>
+<label><input id="showStuds" type="checkbox" checked> Show stud-like circles and recess-like circles</label>
+<label><input id="showIsolated" type="checkbox"> Show ambiguous circle candidates (raw evidence)</label>
+<label><input id="showFootprints" type="checkbox" checked> Show estimated footprints / round diameters / hole patterns</label><label><input id="showColors" type="checkbox"> Show approximate color labels on photograph</label><label><input id="showFamilies" type="checkbox"> Show piece-family labels on photograph</label><small>~ = surface-supported candidate; ? = review candidate from geometry, an incomplete grid or outline. Ø = projected diameter; h? = observed hole-like circles. No label is a verified part size.</small><p class="muted"><span style="color:#63e7ff">Cyan</span> = stud-like candidate; <span style="color:#ff9867">orange</span> = recess-like candidate; <span style="color:#ffd166">amber</span> = ambiguous. These are visual hypotheses, not confirmed studs or holes. Unmarked pieces are still detected.</p>
+<label><input id="showRejected" type="checkbox"> Show filtered / manually removed boxes</label>
+<canvas id="canvas" hidden aria-label="Photograph with numbered detections"></canvas>
+<p id="diag" class="status"></p>
+<p id="studDiag" class="status"></p>
+<p id="pitchDiag" class="status"></p>
+<p id="pieceDiag" class="status"></p>
+<p id="measurement21" class="status"></p><p id="familyDiag" class="status"></p><div id="familyBreakdown" class="muted"></div><small>Piece families describe visible shape and face evidence. Brick/plate/tile height must be verified separately.</small>
+<details id="reviewDetails" hidden><summary>Review detections</summary><p class="muted">Uncheck a false detection, or restore a filtered candidate. Overlapping boxes may represent the same piece.</p><button id="resetReview" class="secondary">Reset review</button><div class="review" id="review"></div></details>
+<details id="studReviewDetails" hidden><summary>Optional: verify a piece</summary>
+<p class="muted">Use a piece ID from the photo. Give a true count only if you can see the studs; do not count holes. Other pieces may stay unreviewed.</p>
+<label for="studPiece">Piece</label><select id="studPiece"></select>
+<p id="studPieceInfo" class="status"></p>
+<label for="studSurface">Visible face</label><select id="studSurface"><option value="">Not reviewed</option><option value="raised-studs">Raised studs</option><option value="holes-or-underside">Holes / underside</option><option value="no-visible-studs">No visible studs</option><option value="mixed-or-unsure">Mixed / unsure</option></select>
+<label for="studTruth">Actual visible raised studs (optional)</label><input id="studTruth" type="number" min="0" step="1" inputmode="numeric">
+<div class="row"><div><label for="truthWidth">Actual width (stud units, optional)</label><input id="truthWidth" type="number" min="1" max="100" step="1" inputmode="numeric"></div><div><label for="truthLength">Actual length (stud units, optional)</label><input id="truthLength" type="number" min="1" max="100" step="1" inputmode="numeric"></div></div>
+<label for="truthColor">Actual color family (optional)</label><select id="truthColor"><option value="">Not reviewed</option><option value="black">Black</option><option value="gray">Gray</option><option value="light gray">Light gray</option><option value="white">White</option><option value="red">Red</option><option value="dark red">Dark red</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="turquoise">Turquoise</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="pink">Pink</option><option value="brown">Brown</option><option value="tan">Tan</option><option value="mixed">Mixed</option><option value="clear/transparent">Clear/transparent</option><option value="other">Other</option></select>
+<label for="truthType">Actual piece type (optional)</label><select id="truthType"><option value="">Not reviewed</option><option value="brick">Brick</option><option value="plate">Plate</option><option value="tile">Tile</option><option value="slope-wedge">Slope / wedge</option><option value="technic-beam">Technic beam</option><option value="technic-connector">Technic connector</option><option value="round-plate-disc">Round plate / disc</option><option value="wheel">Wheel / tire</option><option value="specialty">Specialty piece</option><option value="other">Other / unsure</option></select><p id="studReviewStatus" class="status"></p>
+</details>
+</section>
+<section>
+<h2>3. Evaluate & export</h2>
+<p class="muted">New-photo comparison: choose a background and, if known, the actual number of physical pieces. Tap another completed photo above to score it separately.</p>
+<label for="background21">Background of selected photo (optional)</label><select id="background21"><option value="">Not recorded</option><option value="plain-paper">Plain paper</option><option value="wood">Wood surface</option><option value="solid-carpet">Solid-color carpet</option><option value="patterned-carpet">Patterned carpet</option><option value="other">Other</option></select>
+<p id="batchEvaluation" class="status" role="status"></p>
+<div class="row"><div><label for="truth">Actual LEGO pieces</label><input id="truth" type="number" min="0" step="1" inputmode="numeric"></div><div><label for="correct">Correct automatic detections</label><input id="correct" type="number" min="0" step="1" inputmode="numeric"></div></div>
+<p id="metrics" role="status"></p><button class="secondary" id="useReviewed21" disabled>Use checked automatic detections as correct count</button><small>Only after reviewing all automatic detections for errors and duplicates. Restored crop boxes are not counted as automatic.</small>
+<label><input id="includePreviews" type="checkbox" checked> Include small original-photo previews in the JSON</label>
+<small>Previews let us inspect the detections without separate screenshots. Uncheck to export detection data only.</small>
+<div class="actions"><button id="report" disabled>Export combined JSON report</button></div>
+<p id="reportStatus" class="status" role="status"></p>
+</section>
+
+<section>
+<h2>4. Saved inventory</h2>
+<p class="muted">Save completed photos after reviewing detections. Unreviewed pieces stay separate from user-confirmed fields; automatic sizes and families are only suggestions.</p>
+<div class="stats"><div class="stat"><strong id="inventoryCount">0</strong><small>Saved pieces</small></div><div class="stat"><strong id="inventoryVerified">0</strong><small>Pieces with confirmed fields</small></div><div class="stat"><strong id="inventoryPending">0</strong><small>Needs review</small></div></div>
+<p id="inventoryDetails" class="status"></p>
+<p class="warn">Save only photographs of different physical pieces. The same image replaces its previous inventory entries; different views of the same pieces can double-count. Confirmed fields do not establish an exact part ID.</p>
+<div class="actions"><button id="saveInventory" disabled>Save completed batch to inventory</button></div>
+<details><summary>Saved photos</summary><div id="inventoryPhotos"></div></details>
+<div class="actions"><button id="exportInventory" class="secondary" disabled>Export inventory JSON</button><button id="clearInventory" class="secondary" disabled>Clear saved inventory</button></div>
+<p class="muted">Existing Test 20 inventory remains available on this same website. Stored in this browser only; export a backup before clearing browser data.</p>
+<p id="inventoryStatus" class="status" role="status"></p>
+</section>
+<footer>Inference and photos stay in your browser. The ONNX Runtime code is loaded from a CDN, so an internet connection may be required to open or reload the page. This test finds individual pieces, estimates silhouettes, and measures possible visible circular patterns. TEST21 searches for sparse grids within outlines and reports projected sizes of nonrectangular families separately. The detector model and browser-local inventory are retained. The categories do not establish height or exact catalog identity. Geometry-only and outline-only candidates require review; colors are not official catalog color IDs. Estimates are provisional, not exact part IDs, verified stud counts, heights, physical dimensions or build instructions. <a href="https://onnxruntime.ai/">ONNX Runtime</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d'), SIZE=640;
+const state={batch:[],activeIndex:-1,batchSettings:null,batchStarted:null,batchEnded:null,stopRequested:false,phase:'idle',session:null,modelFile:null,modelName:'',photo:null,run:null,review:new Map(),previousFull:null,scanNumber:0};
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const round=(x,n=4)=>Number.isFinite(x)?+x.toFixed(n):null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function lock(phase){
+  state.phase=phase;const busy=phase!=='idle';
+  for(const id of ['model','load','photo','mode','threshold','truth','correct','resetReview','showRejected','masks','showStuds','showIsolated','showFootprints','showColors','showFamilies','studPiece','studSurface','studTruth','truthWidth','truthLength','truthColor','truthType','includePreviews'])$(id).disabled=busy;
+  $('clearPhotos').disabled=busy||!state.batch.length;
+  $('scan').disabled=busy||!state.session||!state.batch.length;
+  $('report').disabled=busy||!state.batch.some(e=>e.status==='complete'||e.status==='error');
+  $('stop').hidden=phase!=='batch scan';$('stop').disabled=state.stopRequested;
+  document.querySelectorAll('#review input,#review button').forEach(e=>e.disabled=busy);
+  renderQueue();renderInventory20();renderBatchEvaluation21();
+}
+function renderQueue(){
+ const host=$('queue');host.replaceChildren();
+ state.batch.forEach((e,i)=>{
+  const row=document.createElement('div');row.className='batch-file'+(state.activeIndex===i?' selected':'');
+  const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+e.name;
+  b.disabled=state.phase!=='idle'||e.status!=='complete';b.onclick=()=>selectResult(i);
+  const badge=document.createElement('span');badge.className='state'+(e.status==='error'?' error':'');
+  badge.textContent=e.status==='complete'?e.run.merged.accepted.length+' found':e.status==='scanning'?'Scanning…':e.status==='error'?'Failed':e.status==='stopped'?'Not scanned':'Queued';
+  if(e.error){row.title=e.error;const detail=document.createElement('small');detail.textContent=e.error;detail.style.display='block';b.append(detail)}
+  row.append(b,badge);host.append(row);
+ });
+}
+function clearBatch(){
+ for(const e of state.batch){if(e.run?.photo?.source){e.run.photo.source.width=1;e.run.photo.source.height=1}}
+ state.batch=[];state.activeIndex=-1;state.batchSettings=null;state.batchStarted=null;state.batchEnded=null;state.photo=null;
+ resetResults();drawPhoto();$('photoStatus').textContent='No photographs selected.';$('batchStatus').textContent='';$('reportStatus').textContent='';$('truth').value='';
+}
+function selectResult(i){
+ if(state.phase!=='idle'||state.batch[i]?.status!=='complete')return;
+ const e=state.batch[i];
+ state.activeIndex=i;state.run=e.run;state.photo=e.run.photo;state.review=e.review;
+ $('truth').value=e.actual;$('correct').value=e.correct;$('background21').value=e.background21||'';
+ $('warning').textContent=e.run.warnings.join(' ');
+ render();lock('idle');
+}
+function resetResults(){
+  state.run=null;state.review=new Map();$('count').textContent='';$('measurement21').textContent='';$('background21').value='';$('warning').textContent='';$('diag').textContent='';$('metrics').textContent='';$('correct').value='';$('stats').hidden=true;$('reviewDetails').hidden=true;$('studReviewDetails').hidden=true;$('studDiag').textContent='';$('pitchDiag').textContent='';$('pieceDiag').textContent='';$('familyDiag').textContent='';$('familyBreakdown').textContent='';$('review').replaceChildren();$('report').disabled=true;$('progress').hidden=true;
+}
+function drawPhoto(){
+  if(!state.photo){canvas.hidden=true;return}
+  canvas.hidden=false;
+  if(canvas.width!==state.photo.width)canvas.width=state.photo.width;
+  if(canvas.height!==state.photo.height)canvas.height=state.photo.height;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(state.photo.source,0,0,canvas.width,canvas.height);
+}
+async function newSession(file){
+  if(typeof ort==='undefined')throw Error('ONNX Runtime did not load. Check your internet connection and reload.');
+  ort.env.wasm.numThreads=1;
+  ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  const bytes=await file.arrayBuffer();
+  const s=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
+  if(!s.inputNames.includes('image')||!['boxes','scores','labels'].every(n=>s.outputNames.includes(n))){await releaseSession(s);throw Error('This model is incompatible. Select brick-scan-test10.onnx.')}
+  return s;
+}
+async function releaseSession(s){if(s?.release)await s.release()}
+$('load').onclick=async()=>{
+  if(state.phase!=='idle')return;
+  const f=$('model').files[0];if(!f){$('status').textContent='Choose an ONNX model first.';return}
+  lock('loading model');resetBatchResults();
+  try{
+    $('status').textContent='Loading model…';const old=state.session;state.session=null;state.modelFile=null;state.previousFull=null;
+    await releaseSession(old);state.session=await newSession(f);state.modelFile=f;state.modelName=f.name;
+    $('status').textContent='Model loaded: '+f.name;
+  }catch(e){$('status').textContent='Load failed: '+e.message}
+  finally{lock('idle')}
+};
+function hashBytes(a){
+  // Hash every input byte (not a photo identifier from the filename).
+  let h=2166136261>>>0,g=0x9e3779b9;
+  for(let i=0;i<a.length;i++){h=Math.imul(h^a[i],16777619);g=(Math.imul(g,31)+a[i])|0}
+  return (h>>>0).toString(16).padStart(8,'0')+(g>>>0).toString(16).padStart(8,'0');
+}
+async function decodePhoto(file){
+ let url,source;
+ try{
+  url=URL.createObjectURL(file);
+  const image=new Image();image.src=url;
+  if(image.decode)await image.decode();else if(!image.complete)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Cannot open photo'))});
+  const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)throw Error('Photo has no pixels');
+  const scale=Math.min(1,1600/Math.max(w,h));source=document.createElement('canvas');
+  source.width=Math.max(1,Math.round(w*scale));source.height=Math.max(1,Math.round(h*scale));
+  const c=source.getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0,source.width,source.height);
+  const pixels=c.getImageData(0,0,source.width,source.height).data;
+  return Object.freeze({source,width:source.width,height:source.height,hash:hashBytes(pixels),originalSize:[w,h]});
+ }catch(e){if(source){source.width=1;source.height=1}throw e}
+ finally{if(url)URL.revokeObjectURL(url)}
+}
+function reducedPhoto(snapshot){
+ const scale=Math.min(1,1080/Math.max(snapshot.width,snapshot.height)),preview=document.createElement('canvas');
+ preview.width=Math.max(1,Math.round(snapshot.width*scale));preview.height=Math.max(1,Math.round(snapshot.height*scale));
+ preview.getContext('2d').drawImage(snapshot.source,0,0,preview.width,preview.height);
+ return Object.freeze({...snapshot,source:preview});
+}
+function resetBatchResults(){
+ for(const e of state.batch){
+  if(e.run?.photo?.source){e.run.photo.source.width=1;e.run.photo.source.height=1}
+  e.status='queued';e.run=null;e.error=null;e.review=new Map();e.actual='';e.correct='';
+ }
+ state.activeIndex=-1;state.batchSettings=null;state.batchStarted=null;state.batchEnded=null;state.photo=null;
+ resetResults();drawPhoto();$('truth').value='';$('reportStatus').textContent='';$('batchStatus').textContent='';
+}
+$('photo').onchange=()=>{
+ if(state.phase!=='idle')return;
+ const files=Array.from($('photo').files||[]);if(!files.length)return;
+ if(files.length>4){$('photoStatus').textContent='Select at most four photos. Your previous selection is unchanged.';$('photo').value='';return}
+ clearBatch();
+ state.batch=files.map((file,i)=>({id:'photo-'+(i+1),file,name:file.name||('Photo '+(i+1)),status:'queued',run:null,error:null,review:new Map(),actual:'',correct:'',background21:''}));
+ $('photoStatus').textContent=files.length+' photo'+(files.length===1?'':'s')+' selected. Choose Scan all photos when ready.';
+ lock('idle');
+};
+$('clearPhotos').onclick=()=>{if(state.phase!=='idle')return;clearBatch();$('photo').value='';lock('idle')};
+const area=b=>b.w*b.h;
+function intersection(a,b){return Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))}
+function compare(a,b){
+  const v=intersection(a,b),sm=Math.min(area(a),area(b)),lg=Math.max(area(a),area(b));
+  const dx=Math.abs(a.x+a.w/2-b.x-b.w/2),dy=Math.abs(a.y+a.h/2-b.y-b.h/2);
+  return {iou:v/(area(a)+area(b)-v||1),contain:v/(sm||1),ratio:sm/(lg||1),close:dx<.35*Math.max(a.w,b.w)&&dy<.35*Math.max(a.h,b.h)};
+}
+function duplicate(a,b){
+  const p=compare(a,b);
+  if(p.iou>=.45)return 'overlapping detection';
+  if(p.contain>=.87&&p.ratio>=.42&&p.close)return 'same object at different scale';
+  // A small candidate wholly inside a larger, confidently found piece can be a fragment.
+  if(p.contain>=.93&&p.ratio<.72&&((area(a)>=area(b)&&a.score>=.80)||(area(b)>area(a)&&b.score>=.80)))return 'contained/fragment candidate';
+  return null;
+}
+function mergeCandidates(passes,threshold){
+  const accepted=[],rejected=[],reject=(b,reason,match)=>rejected.push({...b,reason,match:match?.id||null});
+  const eligible=passes.flatMap(p=>p.candidates).filter(b=>b.score>=threshold);
+  // Preserve complete-photo anchors; never replace them with an overlapping crop.
+  for(const b of eligible.filter(b=>b.pass===0).sort((a,b)=>b.score-a.score)){
+    const hit=accepted.find(a=>duplicate(a,b));
+    if(hit)reject(b,duplicate(hit,b),hit);else accepted.push({...b,origin:'full'});
+  }
+  const fullCount=accepted.length;
+  for(const b of eligible.filter(b=>b.pass!==0).sort((a,b)=>b.score-a.score)){
+    const hit=accepted.find(a=>duplicate(a,b));
+    if(hit){reject(b,duplicate(hit,b),hit);continue}
+    // Even when its shape is not identical, a crop commonly sees part of a known piece.
+    const blocked=accepted.find(a=>{
+      const p=compare(a,b);
+      return p.contain>=.78&&(p.close||p.ratio<.65);
+    });
+    if(blocked){reject(b,'ambiguous overlap with an existing piece',blocked);continue}
+    const support=eligible.some(a=>a.pass!==0&&a.pass!==b.pass&&compare(a,b).iou>=.5);
+    if(b.score<Math.max(threshold,.90)&&!(support&&b.score>=Math.max(threshold,.65))){reject(b,'crop-only candidate needs stronger evidence');continue}
+    accepted.push({...b,origin:'crop',corroborated:support});
+  }
+  accepted.sort((a,b)=>a.y-b.y||a.x-b.x);
+  return {accepted,rejected,fullCount,addedCount:accepted.length-fullCount};
+}
+function cropPlan(w,h,mode){
+  const crops=[{x:0,y:0,w,h}];
+  if(mode==='enhanced'){
+    const cw=Math.ceil(w*.6),ch=Math.ceil(h*.6);
+    for(const y of [0,h-ch])for(const x of [0,w-cw])crops.push({x,y,w:cw,h:ch});
+  }
+  return crops;
+}
+function signature(boxes,scores,labels){
+  // Use copied data before another inference is launched.
+  const s=JSON.stringify([Array.from(boxes),Array.from(scores),Array.from(labels,Number)]);
+  return hashBytes(new TextEncoder().encode(s));
+}
+function maskOutline(maskValues,shape,index,local,r){
+  if(!maskValues||!(shape.length===3||shape.length===4&&shape[1]===1))return {edges:[],mask:{state:'missing or unsupported'}};
+  const mh=shape[shape.length-2],mw=shape[shape.length-1],off=index*mw*mh;
+  if(!mw||!mh||off+mw*mh>maskValues.length)return {edges:[],mask:{state:'invalid shape'}};
+  const full=mw>=SIZE/2&&mh>=SIZE/2,ox=full?0:local.l,oy=full?0:local.u,sw=full?SIZE:local.rr-local.l,sh=full?SIZE:local.bb-local.u;
+  let min=Infinity,max=-Infinity,positive=0,overThreshold=0,finite=0;
+  // Inspect the entire mask plane to distinguish zero-valued masks from a bad bounding-box assumption.
+  for(let j=0;j<mw*mh;j++){const v=Number(maskValues[off+j]);if(!Number.isFinite(v))continue;finite++;min=Math.min(min,v);max=Math.max(max,v);if(v>0)positive++;if(v>=.5)overThreshold++}
+  const info={shape:[mh,mw],mapping:full?'full crop':'box relative',min:round(min,7),max:round(max,7),finite,positive,aboveHalf:overThreshold};
+  // Only render genuine >=0.5 mask values. No artificial polygons from boxes or arbitrary thresholding.
+  if(!overThreshold||finite!==mw*mh)return {edges:[],mask:{...info,state:'no usable mask at 0.5'}};
+  const step=Math.max(1,Math.ceil(Math.max(mw,mh)/160)),edges=[];
+  const on=(x,y)=>x>=0&&y>=0&&x<mw&&y<mh&&Number(maskValues[off+y*mw+x])>=.5;
+  const edge=(x,y,a,b)=>edges.push([r.x+(ox+x*sw/mw)*r.w/SIZE,r.y+(oy+y*sh/mh)*r.h/SIZE,r.x+(ox+a*sw/mw)*r.w/SIZE,r.y+(oy+b*sh/mh)*r.h/SIZE]);
+  const x0=full?Math.max(0,Math.floor(local.l*mw/SIZE)-step):0,y0=full?Math.max(0,Math.floor(local.u*mh/SIZE)-step):0;
+  const x1=full?Math.min(mw,Math.ceil(local.rr*mw/SIZE)+step):mw,y1=full?Math.min(mh,Math.ceil(local.bb*mh/SIZE)+step):mh;
+  let hits=0;
+  for(let y=y0;y<y1;y+=step)for(let x=x0;x<x1;x+=step){
+    if(!on(x,y))continue;hits++;
+    const a=Math.min(mw,x+step),b=Math.min(mh,y+step);
+    if(!on(x-step,y))edge(x,y,x,b);
+    if(!on(x+step,y))edge(a,y,a,b);
+    if(!on(x,y-step))edge(x,y,a,y);
+    if(!on(x,y+step))edge(x,b,a,b);
+  }
+  return {edges,mask:{...info,sampledHitsInBox:hits,state:edges.length?'outline available':'nonzero but not outlined in box'}};
+}
+async function runCrop(snapshot,session,r,pass){
+  const t=document.createElement('canvas');t.width=t.height=SIZE;
+  const x=t.getContext('2d',{willReadFrequently:true});
+  x.drawImage(snapshot.source,r.x,r.y,r.w,r.h,0,0,SIZE,SIZE);
+  const rgba=x.getImageData(0,0,SIZE,SIZE).data,inputHash=hashBytes(rgba),n=SIZE*SIZE,data=new Float32Array(n*3);
+  for(let i=0;i<n;i++){data[i]=rgba[4*i]/255;data[n+i]=rgba[4*i+1]/255;data[2*n+i]=rgba[4*i+2]/255}
+  t.width=t.height=1;
+  const tensor=new ort.Tensor('float32',data,[3,SIZE,SIZE]);
+  let out;
+  try{
+    out=await session.run({image:tensor});
+    if(!out.boxes||!out.scores||!out.labels||out.boxes.dims.length!==2||out.boxes.dims[1]!==4)throw Error('Unexpected model output format');
+    const d=Float32Array.from(out.boxes.data),sc=Float32Array.from(out.scores.data),lab=Array.from(out.labels.data,Number);
+    if(d.length!==sc.length*4||lab.length!==sc.length)throw Error('Mismatched model output lengths');
+    const maskShape=out.masks?Array.from(out.masks.dims):[],maskType=out.masks?.type||null;
+    const maskValues=out.masks&&maskShape[0]===sc.length?out.masks.data:null;
+    const result={pass,crop:{...r},inputHash,outputHash:signature(d,sc,lab),rawCount:sc.length,maskShape,maskType,discarded:{lowScore:0,label:0,invalidBox:0,cropEdge:0},candidates:[]};
+    for(let i=0;i<sc.length;i++){
+      const score=sc[i];if(!Number.isFinite(score)||score<.05){result.discarded.lowScore++;continue}
+      if(lab[i]!==1){result.discarded.label++;continue}
+      const xy=Array.from(d.slice(i*4,i*4+4));if(!xy.every(Number.isFinite)){result.discarded.invalidBox++;continue}
+      const [l,u,rr,bb]=xy.map(v=>clamp(v,0,SIZE));
+      if(rr<=l||bb<=u){result.discarded.invalidBox++;continue}
+      if(pass&&((l<5&&r.x>0)||(u<5&&r.y>0)||(rr>635&&r.x+r.w<snapshot.width)||(bb>635&&r.y+r.h<snapshot.height))){result.discarded.cropEdge++;continue}
+      const mask=maskOutline(maskValues,maskShape,i,{l,u,rr,bb},r);
+      result.candidates.push({id:pass+'-'+i,x:r.x+l*r.w/SIZE,y:r.y+u*r.h/SIZE,w:(rr-l)*r.w/SIZE,h:(bb-u)*r.h/SIZE,score,pass,localBox:[l,u,rr,bb],...mask});
+    }
+    return result;
+  }finally{for(const v of Object.values(out||{}))v.dispose?.();tensor.dispose?.()}
+}
+// Local, box-guided image segmentation. Does not modify the detector or its confidence scores.
+function quantile(values,q){if(!values.length)return 0;const a=Array.from(values).sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(q*(a.length-1)))]}
+const srgb15=Float64Array.from({length:256},(_,i)=>{const t=i/255;return t<=.04045?t/12.92:Math.pow((t+.055)/1.055,2.4)});
+function labPixels(rgba,w,h){
+ const n=w*h,a=new Float32Array(n*3),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+ for(let i=0;i<n;i++){
+  const r=srgb15[rgba[4*i]],g=srgb15[rgba[4*i+1]],b=srgb15[rgba[4*i+2]];
+  const x=f((.4124564*r+.3575761*g+.1804375*b)/.95047),y=f(.2126729*r+.7151522*g+.072175*b),z=f((.0193339*r+.119192*g+.9503041*b)/1.08883);
+  a[3*i]=116*y-16;a[3*i+1]=500*(x-y);a[3*i+2]=200*(y-z);
+ }
+ // A little smoothing reduces carpet fiber noise while retaining major color boundaries.
+ const out=a.slice();
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const i=y*w+x;
+  for(let k=0;k<3;k++)out[3*i+k]=.6*a[3*i+k]+.1*(a[3*(i-1)+k]+a[3*(i+1)+k]+a[3*(i-w)+k]+a[3*(i+w)+k]);
+ }
+ return out;
+}
+function distCenter(a,i,c){const p=3*i,dx=a[p]-c[0],dy=a[p+1]-c[1],dz=a[p+2]-c[2];return dx*dx+dy*dy+dz*dz}
+function clusterColors(a,ids,k,minFraction=0){
+ if(!ids.length)return [];
+ const sample=ids.filter((_,i)=>i%Math.max(1,Math.ceil(ids.length/1600))===0),centers=[];
+ const mean=[0,0,0];for(const i of sample)for(let j=0;j<3;j++)mean[j]+=a[3*i+j]/sample.length;
+ centers.push(mean);
+ for(let t=1;t<k;t++){
+  let far=-1,index=sample[0];for(const i of sample){let d=Infinity;for(const c of centers)d=Math.min(d,distCenter(a,i,c));if(d>far){far=d;index=i}}
+  if(far<4)break;centers.push([a[3*index],a[3*index+1],a[3*index+2]]);
+ }
+ for(let step=0;step<7;step++){
+  const sums=centers.map(()=>[0,0,0,0]);
+  for(const i of sample){let best=0,d=Infinity;for(let j=0;j<centers.length;j++){const q=distCenter(a,i,centers[j]);if(q<d){best=j;d=q}}
+   const s=sums[best];for(let j=0;j<3;j++)s[j]+=a[3*i+j];s[3]++}
+  for(let j=0;j<centers.length;j++)if(sums[j][3])centers[j]=sums[j].slice(0,3).map(x=>x/sums[j][3]);
+ }
+ if(minFraction){
+  const counts=new Int32Array(centers.length);
+  for(const i of sample){let best=0,d=Infinity;for(let j=0;j<centers.length;j++){const z=distCenter(a,i,centers[j]);if(z<d){best=j;d=z}}counts[best]++}
+  const filtered=centers.filter((_,j)=>counts[j]>=sample.length*minFraction);if(filtered.length)return filtered;
+ }
+ return centers;
+}
+function colorDistance(a,i,centers){let d=Infinity;for(const c of centers)d=Math.min(d,distCenter(a,i,c));return Math.sqrt(d)}
+function graphMask(w,h,lab,scores,allowed){
+ const n=w*h,src=n,sink=n+1,nn=n+2;
+ const head=new Int32Array(nn);head.fill(-1);
+ const to=new Int32Array(n*12+16),next=new Int32Array(to.length),cap=new Float32Array(to.length);
+ let e=0;
+ function add(u,v,c,rev=0){to[e]=v;cap[e]=c;next[e]=head[u];head[u]=e++;to[e]=u;cap[e]=rev;next[e]=head[v];head[v]=e++}
+ const delta=(i,j)=>{let s=0;for(let k=0;k<3;k++){const z=lab[3*i+k]-lab[3*j+k];s+=z*z}return s};
+ let total=0,ct=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(x+1<w){total+=delta(i,i+1);ct++}if(y+1<h){total+=delta(i,i+w);ct++}}
+ const denom=Math.max(35,2*total/Math.max(1,ct));
+ const edge=(i,j)=>.10+2.1*Math.exp(-delta(i,j)/denom);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,s=scores[i];
+  add(src,i,allowed[i]?Math.max(0,s):0);add(i,sink,allowed[i]?Math.max(0,-s):100);
+  if(x+1<w)add(i,i+1,edge(i,i+1),edge(i,i+1));
+  if(y+1<h)add(i,i+w,edge(i,i+w),edge(i,i+w));
+ }
+ const level=new Int32Array(nn),queue=new Int32Array(nn),work=new Int32Array(nn),eps=.0001;
+ function bfs(){level.fill(-1);let q=0,end=1;queue[0]=src;level[src]=0;while(q<end){const u=queue[q++];for(let j=head[u];j>=0;j=next[j]){const v=to[j];if(cap[j]>eps&&level[v]<0){level[v]=level[u]+1;queue[end++]=v}}}return level[sink]>=0}
+ function send(u,f){if(u===sink)return f;for(;work[u]>=0;work[u]=next[work[u]]){const j=work[u],v=to[j];if(cap[j]<=eps||level[v]!==level[u]+1)continue;const z=send(v,Math.min(f,cap[j]));if(z>eps){cap[j]-=z;cap[j^1]+=z;return z}}return 0}
+ let loops=0;while(bfs()){if(++loops>180)throw Error('segmentation cut did not converge');work.set(head);while(send(src,1e8)>eps){}}
+ return Uint8Array.from({length:n},(_,i)=>level[i]>=0?1:0);
+}
+function largestIsland(mask,w,h){
+ const n=w*h,seen=new Uint8Array(n),q=new Int32Array(n);let largest=[],total=0;
+ for(let i=0;i<n;i++)if(mask[i]){
+  total++;if(seen[i])continue;
+  let head=0,end=1;seen[i]=1;q[0]=i;
+  while(head<end){const u=q[head++],x=u%w,y=Math.floor(u/w);
+   for(const v of [x>0?u-1:-1,x+1<w?u+1:-1,y>0?u-w:-1,y+1<h?u+w:-1])if(v>=0&&mask[v]&&!seen[v]){seen[v]=1;q[end++]=v}}
+  if(end>largest.length)largest=Array.from(q.subarray(0,end));
+ }
+ const out=new Uint8Array(n);for(const i of largest)out[i]=1;
+ return {mask:out,largest:largest.length,total};
+}
+function maskRows(mask,w,h){
+ const runs=[];for(let y=0;y<h;y++){let x=0;while(x<w){while(x<w&&!mask[y*w+x])x++;if(x===w)break;const start=x;while(x<w&&mask[y*w+x])x++;runs.push(y,start,x-start)}}
+ return runs;
+}
+function orientedPixelExtent(mask,w,h,roi){
+ // Convex hull of run endpoints; minimum-area rectangle around the sampled silhouette.
+ const points=[],sx=roi.w/w,sy=roi.h/h;
+ for(let y=0;y<h;y++){let lo=w,hi=-1;for(let x=0;x<w;x++)if(mask[y*w+x]){lo=Math.min(lo,x);hi=Math.max(hi,x)}
+  if(hi>=0)for(const yy of [y,y+1])for(const xx of [lo,hi+1])points.push([roi.x+xx*sx,roi.y+yy*sy]);
+ }
+ points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const unique=points.filter((p,i)=>!i||p[0]!==points[i-1][0]||p[1]!==points[i-1][1]);
+ const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ function half(ps){const h=[];for(const p of ps){while(h.length>=2&&cross(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h}
+ const hull=half(unique).concat(half([...unique].reverse()));if(hull.length<3)return null;
+ let best=null;
+ for(let i=0;i<hull.length;i++){const a=hull[i],b=hull[(i+1)%hull.length],theta=Math.atan2(b[1]-a[1],b[0]-a[0]),c=Math.cos(theta),s=Math.sin(theta);let u=Infinity,U=-Infinity,v=Infinity,V=-Infinity;
+  for(const p of hull){const x=p[0]*c+p[1]*s,y=-p[0]*s+p[1]*c;u=Math.min(u,x);U=Math.max(U,x);v=Math.min(v,y);V=Math.max(V,y)}
+  const A=U-u,B=V-v,area=A*B; if(!best||area<best.area){const angle=((theta+(B>A?Math.PI/2:0))*180/Math.PI+360)%180;best={longPixels:Math.max(A,B),shortPixels:Math.min(A,B),angleDegrees:angle,area}}
+ }
+ return {longPixels:+best.longPixels.toFixed(2),shortPixels:+best.shortPixels.toFixed(2),angleDegrees:+best.angleDegrees.toFixed(2),note:'Projected image pixels, not physical LEGO dimensions'};
+}
+function gridEdges(mask,w,h,r){
+ const edges=[],sx=r.w/w,sy=r.h/h;
+ function e(x,y,xx,yy){edges.push([r.x+x*sx,r.y+y*sy,r.x+xx*sx,r.y+yy*sy])}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
+  if(x===0||!mask[y*w+x-1])e(x,y,x,y+1);
+  if(x===w-1||!mask[y*w+x+1])e(x+1,y,x+1,y+1);
+  if(y===0||!mask[(y-1)*w+x])e(x,y,x+1,y);
+  if(y===h-1||!mask[(y+1)*w+x])e(x,y+1,x+1,y+1);
+ }
+ return edges;
+}
+function estimateSilhouette(rgba,w,h,roi,box,neighbors=[]){
+ const n=w*h,lab=labPixels(rgba,w,h),inside=new Uint8Array(n),allowed=new Uint8Array(n),bg=[],insideIds=[];
+ const sx=roi.w/w,sy=roi.h/h,margin=Math.max(2,Math.min(box.w,box.h)*.025);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,px=roi.x+(x+.5)*sx,py=roi.y+(y+.5)*sy;
+  const near=px>=box.x-margin&&px<=box.x+box.w+margin&&py>=box.y-margin&&py<=box.y+box.h+margin;
+  const inBox=px>=box.x&&px<=box.x+box.w&&py>=box.y&&py<=box.y+box.h;
+  if(inBox){inside[i]=1;insideIds.push(i)}
+  if(near)allowed[i]=1;
+  else if(!neighbors.some(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h))bg.push(i);
+ }
+ const no=(reason,diagnostics={})=>({edges:[],silhouette:{source:'unavailable',status:'unavailable',reason,...diagnostics}});
+ if(bg.length<30||insideIds.length<40)return no('insufficient surrounding pixels');
+ const bgColors=clusterColors(lab,bg,6,.045),dBg=Float32Array.from({length:n},(_,i)=>colorDistance(lab,i,bgColors));
+ const bg90=quantile(bg.map(i=>dBg[i]),.90),bg98=quantile(bg.map(i=>dBg[i]),.98);
+ const threshold=Math.max(5,bg90+2.5),high=Math.max(threshold+3,Math.min(bg98+1.5,bg90+8));
+ const fg=insideIds.filter(i=>dBg[i]>=high);
+ const diagnostics={backgroundDistance90:+bg90.toFixed(2),backgroundDistance98:+bg98.toFixed(2),seedFraction:+(fg.length/insideIds.length).toFixed(4)};
+ if(fg.length<Math.max(10,insideIds.length*.025))return no('foreground resembles nearby background',diagnostics);
+ const fgColors=clusterColors(lab,fg,5),scores=new Float32Array(n),scale=Math.max(5,bg90*.6);
+ for(let i=0;i<n;i++)if(allowed[i]){
+  const dF=colorDistance(lab,i,fgColors),dB=dBg[i];
+  const contrast=(dB-threshold)/scale,relative=(dB-dF)/scale;
+  // Foreground should be unlike the local background and resemble strong in-box seeds.
+  scores[i]=Math.max(-8,Math.min(8,1.15*contrast+.50*relative-.25-(inside[i]?0:1.5)));
+ }
+ const raw=graphMask(w,h,lab,scores,allowed),island=largestIsland(raw,w,h),m=island.mask;
+ const fill=island.largest/insideIds.length,connected=island.largest/Math.max(1,island.total);
+ let minX=w,minY=h,maxX=-1,maxY=-1,edgeColor=[],fgContrast=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(m[y*w+x]){
+  const i=y*w+x;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+  fgContrast.push(dBg[i]);for(const j of [x>0?i-1:-1,x+1<w?i+1:-1,y>0?i-w:-1,y+1<h?i+w:-1])if(j>=0&&!m[j]){
+   let a=0;for(let k=0;k<3;k++){const d=lab[3*i+k]-lab[3*j+k];a+=d*d}edgeColor.push(Math.sqrt(a));
+  }
+ }
+ const coverageX=(maxX-minX+1)*sx/box.w,coverageY=(maxY-minY+1)*sy/box.h;
+ const medEdge=quantile(edgeColor,.5),medFg=quantile(fgContrast,.5);
+ const details={...diagnostics,boxFill:+fill.toFixed(4),connectedFraction:+connected.toFixed(4),coverageX:+coverageX.toFixed(3),coverageY:+coverageY.toFixed(3),medianBoundaryContrast:+medEdge.toFixed(2),medianForegroundDistance:+medFg.toFixed(2)};
+ if(island.largest<12||fill<.06||coverageX<.34||coverageY<.34||connected<.42)return no('outline too small or fragmented',details);
+ if(fill>1.02||(fill>.93&&medEdge<6))return no('outline follows box rather than a visible boundary',details);
+ const quality=fill>=.16&&connected>=.70&&coverageX>=.66&&coverageY>=.66&&medEdge>=Math.max(5,bg90*.45)?'estimated':'uncertain';
+ const geometry={bounds:{x:roi.x+minX*sx,y:roi.y+minY*sy,w:(maxX-minX+1)*sx,h:(maxY-minY+1)*sy},areaPixels:island.largest*sx*sy,orientedExtent:orientedPixelExtent(m,w,h,roi)};
+ return {edges:gridEdges(m,w,h,roi),silhouette:{source:'image-color-graph-cut',status:quality,...details,...geometry,grid:{width:w,height:h,roi:{...roi},encoding:'row,start,length triples',runs:maskRows(m,w,h)}}};
+}
+function silhouetteROI(box,w,h){
+ const pad=Math.max(7,Math.min(box.w,box.h)*.24,Math.max(box.w,box.h)*.09);
+ const x=Math.max(0,Math.floor(box.x-pad)),y=Math.max(0,Math.floor(box.y-pad));
+ const x2=Math.min(w,Math.ceil(box.x+box.w+pad)),y2=Math.min(h,Math.ceil(box.y+box.h+pad));
+ return {x,y,w:x2-x,h:y2-y};
+}
+function silhouetteGrid(roi){const s=Math.min(1,144/Math.max(roi.w,roi.h));return {width:Math.max(3,Math.round(roi.w*s)),height:Math.max(3,Math.round(roi.h*s))}}
+
+function segmentationSummary(boxes){
+ const result={model:0,estimated:0,uncertain:0,unavailable:0};
+ for(const b of boxes){const status=b.silhouette?.status||'unavailable';if(status in result)result[status]++}
+ return result;
+}
+async function segmentAccepted(snapshot,merged,onProgress){
+ const t=document.createElement('canvas');
+ for(let i=0;i<merged.accepted.length;i++){
+  const b=merged.accepted[i];onProgress(i,merged.accepted.length);
+  if(b.edges?.length){b.silhouette={source:'model-mask',status:'model',segments:b.edges.length};continue}
+  try{
+   const roi=silhouetteROI(b,snapshot.width,snapshot.height),grid=silhouetteGrid(roi);
+   t.width=grid.width;t.height=grid.height;
+   const context=t.getContext('2d',{willReadFrequently:true});context.drawImage(snapshot.source,roi.x,roi.y,roi.w,roi.h,0,0,t.width,t.height);
+   const rgba=context.getImageData(0,0,t.width,t.height).data;
+   const result=estimateSilhouette(rgba,t.width,t.height,roi,b,merged.accepted.filter(a=>a.id!==b.id));
+   b.edges=result.edges;b.silhouette=result.silhouette;
+  }catch(error){b.silhouette={source:'unavailable',status:'unavailable',reason:'Outline processing failed: '+(error?.message||String(error))}}
+  if(i%3===2)await sleep(0);
+ }
+ t.width=1;t.height=1;
+ return segmentationSummary(merged.accepted);
+}
+// Experimental visual circle detector. A regular ring is not proof of a raised stud.
+function studCrop(box,W,H){
+ const x=Math.max(0,Math.floor(box.x-3)),y=Math.max(0,Math.floor(box.y-3));
+ const right=Math.min(W,Math.ceil(box.x+box.w+3)),bottom=Math.min(H,Math.ceil(box.y+box.h+3));
+ const roi={x,y,w:right-x,h:bottom-y},scale=Math.min(1,440/Math.max(roi.w,roi.h));
+ return {roi,width:Math.max(1,Math.round(roi.w*scale)),height:Math.max(1,Math.round(roi.h*scale))};
+}
+function studSupport(box,roi,w,h){
+ const g=box.silhouette?.grid;if(!g?.runs)return null;
+ const m=new Uint8Array(g.width*g.height);
+ for(let i=0;i<g.runs.length;i+=3){const [y,x,n]=g.runs.slice(i,i+3);m.fill(1,y*g.width+x,y*g.width+x+n)}
+ // Fill silhouette-internal holes only for visual search; keep the exported original mask unchanged.
+ const exterior=new Uint8Array(m.length),q=new Int32Array(m.length);let qh=0,qt=0;
+ function push(i){if(!m[i]&&!exterior[i]){exterior[i]=1;q[qt++]=i}}
+ for(let x=0;x<g.width;x++){push(x);push((g.height-1)*g.width+x)}
+ for(let y=0;y<g.height;y++){push(y*g.width);push(y*g.width+g.width-1)}
+ while(qh<qt){const i=q[qh++],x=i%g.width,y=Math.floor(i/g.width);if(x)push(i-1);if(x<g.width-1)push(i+1);if(y)push(i-g.width);if(y<g.height-1)push(i+g.width)}
+ const support=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const a=Math.floor((roi.x+(x+.5)*roi.w/w-g.roi.x)*g.width/g.roi.w),b=Math.floor((roi.y+(y+.5)*roi.h/h-g.roi.y)*g.height/g.roi.h);
+  if(a>=0&&b>=0&&a<g.width&&b<g.height&&!exterior[b*g.width+a])support[y*w+x]=1;
+ }
+ return support;
+}
+function visualCircleFeatures(rgba,w,h,mask,pitch=null){
+ const n=w*h,lum=new Float32Array(n),smooth=new Float32Array(n),gx=new Float32Array(n),gy=new Float32Array(n),mag=new Float32Array(n);
+ for(let i=0;i<n;i++){const r=rgba[4*i],g=rgba[4*i+1],b=rgba[4*i+2];lum[i]=.58*(.299*r+.587*g+.114*b)+.42*Math.max(r,g,b)}
+ smooth.set(lum);
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;smooth[i]=(4*lum[i]+2*(lum[i-1]+lum[i+1]+lum[i-w]+lum[i+w])+lum[i-w-1]+lum[i-w+1]+lum[i+w-1]+lum[i+w+1])/16}
+ const gradients=[],vals=[];
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const i=y*w+x,a=(smooth[i+1]-smooth[i-1])/2,b=(smooth[i+w]-smooth[i-w])/2;
+  gx[i]=a;gy[i]=b;mag[i]=Math.hypot(a,b);if(mask[i])vals.push(mag[i]);
+ }
+ if(vals.length<35)return [];
+ const base=Math.max(pitch?.65:1.15,quantile(vals,.72)*(pitch?.49:.70));
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(mask[i]&&mag[i]>=base)gradients.push([x,y,gx[i]/mag[i],gy[i]/mag[i],Math.min(1.5,mag[i]/(2*base))])}
+ const radii=[],minR=pitch?Math.max(3.2,pitch*.17):Math.max(3.2,Math.min(w,h)*.024),maxR=Math.min(pitch?pitch*.41:36,Math.min(w,h)*.40);
+ for(let r=minR;r<=maxR;r*=pitch?1.13:1.21)radii.push(r);
+ if(radii.length<2)return [];
+ const dirs=Array.from({length:20},(_,i)=>[Math.cos(i*Math.PI/10),Math.sin(i*Math.PI/10)]);
+ const candidates=[];
+ function evaluate(x,y,r,vote){
+  let count=0,alignSum=0,inner=0,ring=0,outer=0,signals=[],quadrants=[0,0,0,0],polarity=0;
+  for(let k=0;k<dirs.length;k++){
+   const [dx,dy]=dirs[k];
+   const at=f=>{const xx=Math.round(x+dx*r*f),yy=Math.round(y+dy*r*f);return xx>=0&&xx<w&&yy>=0&&yy<h?yy*w+xx:-1};
+   const ri=at(1.14),ci=at(.50);
+   if(ri<0||ci<0||!mask[ri]||!mask[ci])continue;
+   let best=0,bestSign=0;
+   for(let f of [.82,.93,1,1.10,1.19]){
+    const i=at(f);if(i<0||mag[i]<base*.65)continue;
+    const dot=gx[i]*dx+gy[i]*dy,alignment=Math.abs(dot)/Math.max(.0001,mag[i]);
+    const val=alignment>=.66?Math.abs(dot):0;if(val>best){best=val;bestSign=Math.sign(dot)}
+   }
+   if(best>=base*.85){count++;quadrants[Math.floor(k/5)]++;alignSum+=Math.min(1,best/(base*3));polarity+=bestSign}
+   const j=at(1),o=at(1.30);if(j>=0&&o>=0){inner+=smooth[ci];ring+=smooth[j];outer+=smooth[o];signals.push(Math.abs(smooth[ci]-smooth[o]))}
+  }
+  const coverage=count/dirs.length,quadrantSupport=quadrants.filter(x=>x>=2).length;
+  if(coverage<(pitch?.43:.43)||quadrantSupport<3)return null;
+  const strength=alignSum/dirs.length;
+  const score=Math.min(.99,.69*coverage+.31*strength);
+  if(score<(pitch?.40:.39))return null;
+  return {x,y,r,score,circumferenceSupport:coverage,gradientStrength:strength,quadrantSupport,polarityBalance:count?polarity/count:0,votes:vote};
+ }
+ for(const r of radii){
+  const acc=new Float32Array(n);
+  for(const [x,y,dx,dy,weight] of gradients)for(const sign of [-1,1]){
+   const a=Math.round(x+sign*dx*r),b=Math.round(y+sign*dy*r);
+   if(a>=0&&b>=0&&a<w&&b<h&&mask[b*w+a])acc[b*w+a]+=weight;
+  }
+  const peaks=[];
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const i=y*w+x;if(!mask[i]||acc[i]<.35)continue;
+   if(acc[i]<acc[i-1]||acc[i]<acc[i+1]||acc[i]<acc[i-w]||acc[i]<acc[i+w])continue;
+   const vote=acc[i]+.65*(acc[i-1]+acc[i+1]+acc[i-w]+acc[i+w])+.35*(acc[i-w-1]+acc[i-w+1]+acc[i+w-1]+acc[i+w+1]);
+   if(vote>=Math.max(2.5,r*.37))peaks.push({x,y,vote});
+  }
+  peaks.sort((a,b)=>b.vote-a.vote);
+  for(const p of peaks.slice(0,Math.min(150,Math.max(18,Math.round(n/(r*r)*2.8))))){const c=evaluate(p.x,p.y,r,p.vote);if(c)candidates.push(c)}
+ }
+ candidates.sort((a,b)=>b.score-a.score||b.votes-a.votes);
+ const out=[];
+ for(const c of candidates){if(out.some(a=>Math.hypot(a.x-c.x,a.y-c.y)<Math.max(.72*(a.r+c.r),pitch?pitch*.40:0)))continue;out.push(c);if(out.length>=120)break}
+ return out;
+}
+function latticeHypothesis(candidates,expectedPitch=null){
+ // Fit only to observed circular features; never fill in imagined missing cells.
+ const C=candidates.slice(0,100);let best=null;
+ for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){
+  const a=C[i],b=C[j],dx=b.x-a.x,dy=b.y-a.y,p=Math.hypot(dx,dy),r=(a.r+b.r)/2;
+  if(p<2.65*r||p>4.65*r||Math.min(a.r,b.r)/Math.max(a.r,b.r)<.63||(expectedPitch&&(p<expectedPitch*.80||p>expectedPitch*1.22)))continue;
+  const ux=dx/p,uy=dy/p,vx=-uy,vy=ux,cells=new Map();
+  for(let k=0;k<C.length;k++){
+   const t=C[k],rx=t.x-a.x,ry=t.y-a.y;
+   if(t.r<r*.64||t.r>r*1.48)continue;
+   const u=(rx*ux+ry*uy)/p,v=(rx*vx+ry*vy)/p,iu=Math.round(u),iv=Math.round(v),res=Math.hypot(u-iu,v-iv);
+   if(res>(expectedPitch?.23:.26))continue;
+   const key=iu+','+iv,value={index:k,u:iu,v:iv,res,merit:t.score-res*.6};
+   if(!cells.has(key)||cells.get(key).merit<value.merit)cells.set(key,value);
+  }
+  if(cells.size<3)continue;
+  // Keep only a connected group, allowing neither disconnected noise nor fictional rows.
+  let group=[],seen=new Set();
+  for(const [key,seed] of cells){if(seen.has(key))continue;const queue=[seed];seen.add(key);
+   for(let k=0;k<queue.length;k++){const t=queue[k];for(const [u,v] of [[t.u+1,t.v],[t.u-1,t.v],[t.u,t.v+1],[t.u,t.v-1]]){const z=u+','+v;if(cells.has(z)&&!seen.has(z)){seen.add(z);queue.push(cells.get(z))}}}
+   if(queue.length>group.length)group=queue;
+  }
+  if(group.length<3)continue;
+  const minU=Math.min(...group.map(t=>t.u)),maxU=Math.max(...group.map(t=>t.u)),minV=Math.min(...group.map(t=>t.v)),maxV=Math.max(...group.map(t=>t.v));
+  const rows=maxV-minV+1,cols=maxU-minU+1,occupancy=group.length/(rows*cols);
+  if(occupancy<(expectedPitch?.66:.55))continue;
+  const meanScore=group.reduce((s,t)=>s+C[t.index].score,0)/group.length,meanError=group.reduce((s,t)=>s+t.res,0)/group.length;
+  if(expectedPitch&&(meanScore<(group.length>=8?.58:.69)||group.length===3&&meanScore<.77))continue;
+  const merit=group.length*(meanScore-.50*meanError)*(.6+.4*occupancy);
+  if(!best||merit>best.merit)best={indices:group.map(t=>t.index),cells:group.map(t=>({index:t.index,row:t.v-minV,column:t.u-minU,residual:t.res})),pitch:p,angle:Math.atan2(uy,ux)*180/Math.PI,rows,columns:cols,occupancy,meanScore,meanError,merit};
+ }
+ return best;
+}
+function analyzeStuds(rgba,w,h,roi,box,pitchPixels=null){
+ const missing=reason=>({status:'not-assessed',reason,observedCandidates:0,gridSupportedCount:0,candidates:[],lattice:null});
+ if(box.silhouette?.status==='unavailable'||!box.silhouette?.grid)return missing('no usable silhouette');
+ if(w<14||h<14)return missing('piece too small');
+ const support=studSupport(box,roi,w,h);if(!support)return missing('no supported pixel region');
+ const sx=roi.w/w,sy=roi.h/h,pitch=pitchPixels?pitchPixels/((sx+sy)/2):null;
+ const C=visualCircleFeatures(rgba,w,h,support,pitch),grid=latticeHypothesis(C,pitch);
+
+ const supported=new Set(grid?.indices||[]);
+ const candidates=C.map((c,i)=>({id:i,x:+(roi.x+(c.x+.5)*sx).toFixed(2),y:+(roi.y+(c.y+.5)*sy).toFixed(2),radiusX:+(c.r*sx).toFixed(2),radiusY:+(c.r*sy).toFixed(2),evidence:+c.score.toFixed(3),circumferenceSupport:+c.circumferenceSupport.toFixed(2),gridSupported:supported.has(i)})).filter(c=>c.gridSupported||c.evidence>=.71);
+ return {status:grid?(pitchPixels?'grid-supported':'unverified-grid'):candidates.length?'isolated-candidates':'no-candidates',scaleHintPixels:pitchPixels,observedCandidates:candidates.length,gridSupportedCount:supported.size,candidates,lattice:grid?{rows:grid.rows,columns:grid.columns,observedCells:grid.indices.length,occupancy:+grid.occupancy.toFixed(3),pitchPixels:+(grid.pitch*(sx+sy)/2).toFixed(2),angleDegrees:+grid.angle.toFixed(2),meanResidual:+grid.meanError.toFixed(3),meanEvidence:+grid.meanScore.toFixed(3),cells:grid.cells.map(c=>({candidateId:c.index,row:c.row,column:c.column,residual:+c.residual.toFixed(3)}))}:null,note:'Circle candidates may be studs, holes, tubes or decoration. Grid support is not verified stud identity.'};
+}
+
+function photoPitch(estimates){
+ // Use multiple independent pieces when possible. A single large clean grid can provide a provisional hint.
+ const samples=estimates.filter(e=>e.lattice&&e.lattice.observedCells>=4&&e.lattice.meanEvidence>=.69&&e.lattice.meanResidual<=.13&&e.lattice.occupancy>=.72)
+ .map(e=>({pitch:e.lattice.pitchPixels,weight:Math.min(20,e.lattice.observedCells)*(e.lattice.rows>1&&e.lattice.columns>1?1.2:1),cells:e.lattice.observedCells}));
+ let best=[];
+ for(const a of samples){const group=samples.filter(b=>Math.abs(b.pitch/a.pitch-1)<=.19);if(group.reduce((n,b)=>n+b.weight,0)>best.reduce((n,b)=>n+b.weight,0))best=group}
+ if(best.length<2&&!(best.length===1&&best[0].cells>=12))return {pitchPixels:null,sources:best.length,status:'unavailable'};
+ const expanded=best.flatMap(b=>Array(Math.max(1,Math.round(b.weight))).fill(b.pitch));
+ return {pitchPixels:+quantile(expanded,.5).toFixed(2),sources:best.length,status:best.length>=2?'estimated-from-multiple-pieces':'provisional-single-piece',samplePitches:best.map(b=>b.pitch)};
+}
+
+function studSummary(boxes){
+ const s={gridPieces:0,uncalibratedGridPieces:0,isolatedPieces:0,noCandidatePieces:0,notAssessedPieces:0,gridFeatures:0,otherCandidates:0};
+ for(const b of boxes){const a=b.studs;if(!a||a.status==='not-assessed'){s.notAssessedPieces++;continue}
+  if(a.status==='grid-supported'){s.gridPieces++;s.gridFeatures+=a.gridSupportedCount}
+  else if(a.status==='unverified-grid')s.uncalibratedGridPieces++;
+  else if(a.status==='isolated-candidates')s.isolatedPieces++;
+  else s.noCandidatePieces++;
+  s.otherCandidates+=a.observedCandidates-(a.status==='grid-supported'?a.gridSupportedCount:0);
+ }return s;
+}
+// TEST21: conservative visual evidence, not a classifier trained on labeled stud surfaces.
+function surfaceMask(g){
+ if(!g?.runs)return null;
+ const m=new Uint8Array(g.width*g.height);
+ for(let i=0;i<g.runs.length;i+=3){const y=g.runs[i],x=g.runs[i+1],n=g.runs[i+2];m.fill(1,y*g.width+x,y*g.width+x+n)}
+ return m;
+}
+function surfaceAppearance(rgba,w,h,roi,c,g,m){
+ const x=(c.x-roi.x)*w/roi.w-.5,y=(c.y-roi.y)*h/roi.h-.5,rx=c.radiusX*w/roi.w,ry=c.radiusY*h/roi.h;
+ const core=[],rim=[];function maskAt(px,py){const gx=Math.floor((roi.x+(px+.5)*roi.w/w-g.roi.x)*g.width/g.roi.w),gy=Math.floor((roi.y+(py+.5)*roi.h/h-g.roi.y)*g.height/g.roi.h);return gx>=0&&gy>=0&&gx<g.width&&gy<g.height?m[gy*g.width+gx]:0}
+ for(let py=Math.max(0,Math.floor(y-1.65*ry));py<=Math.min(h-1,Math.ceil(y+1.65*ry));py++)for(let px=Math.max(0,Math.floor(x-1.65*rx));px<=Math.min(w-1,Math.ceil(x+1.65*rx));px++){
+  const d=Math.hypot((px-x)/rx,(py-y)/ry),inCore=d<=.62,inRim=d>=1.12&&d<=1.62;
+  if(!inCore&&!inRim)continue;const i=4*(py*w+px),r=rgba[i],gg=rgba[i+1],b=rgba[i+2],mx=Math.max(r,gg,b),sum=Math.max(1,r+gg+b);
+  (inCore?core:rim).push([mx,r/sum,gg/sum,b/sum,maskAt(px,py)]);
+ }
+ if(core.length<8||rim.length<12)return {appearance:'ambiguous',reason:'insufficient local pixels'};
+ function mid(a,k){return quantile(a.map(v=>v[k]),.5)}
+ const cl=mid(core,0),rl=mid(rim,0),contrast=(cl-rl)/Math.max(32,rl),chromatic=Math.hypot(...[1,2,3].map(k=>mid(core,k)-mid(rim,k))),inside=a=>a.reduce((s,v)=>s+v[4],0)/a.length;
+ const ci=inside(core),ri=inside(rim);
+ const recess=contrast<-.28||(chromatic>.14&&Math.abs(contrast)>.17)||(ci<.55&&ri>.77);
+ const consistent=ci>.78&&ri>.68&&chromatic<.08&&contrast>-.16&&contrast<.38;
+ return {appearance:recess?'recess-like':consistent?'surface-consistent':'ambiguous',coreBrightness:round(cl,1),surroundBrightness:round(rl,1),relativeContrast:round(contrast,3),colorDifference:round(chromatic,3),coreForeground:round(ci,3),surroundForeground:round(ri,3)};
+}
+function surfaceGeometry(b,l){
+ const g=b.silhouette?.grid,area=b.silhouette?.areaPixels;if(!g||!l||!area)return null;
+ const A=l.angleDegrees*Math.PI/180,ux=Math.cos(A),uy=Math.sin(A),p=l.pitchPixels;
+ const u=[],v=[],dx=g.roi.w/g.width,dy=g.roi.h/g.height;
+ for(let i=0;i<g.runs.length;i+=3){const y=g.roi.y+(g.runs[i]+.5)*dy,x=g.roi.x+(g.runs[i+1]+.5)*dx,n=g.runs[i+2];for(let j=0;j<n;j++){const xx=x+j*dx;u.push((xx*ux+y*uy)/p);v.push((-xx*uy+y*ux)/p)}}
+ if(u.length<20)return null;
+ // Projected mask extents in the grid coordinate system. Tiny segmentation outliers are trimmed.
+ const u0=quantile(u,.01),u1=quantile(u,.99),v0=quantile(v,.01),v1=quantile(v,.99),du=u1-u0+(Math.abs(ux)*dx+Math.abs(uy)*dy)/p,dv=v1-v0+(Math.abs(uy)*dx+Math.abs(ux)*dy)/p;
+ const cornerCounts=[0,0,0,0];for(let i=0;i<u.length;i++){const a=(u[i]-u0)/(u1-u0),z=(v[i]-v0)/(v1-v0);if(a>=0&&a<=1&&z>=0&&z<=1&&(a<.20||a>.80)&&(z<.20||z>.80))cornerCounts[(a>.80?1:0)+(z>.80?2:0)]++}
+ const cornerArea=(u1-u0)*(v1-v0)*p*p*.04;const cornerFill=cornerCounts.map(n=>round(Math.min(1,n*dx*dy/Math.max(1,cornerArea)),3));
+ const ext=b.silhouette.orientedExtent,fill=ext&&ext.longPixels*ext.shortPixels?area/(ext.longPixels*ext.shortPixels):null;
+ const byId=new Map(b.studs.candidates.map(c=>[c.id,c]));
+ const origins=l.cells.map(cell=>{const c=byId.get(cell.candidateId);return c?[(c.x*ux+c.y*uy)/p-cell.column,(-c.x*uy+c.y*ux)/p-cell.row]:null}).filter(Boolean);
+ if(!origins.length)return null;
+ const ou=quantile(origins.map(x=>x[0]),.5),ov=quantile(origins.map(x=>x[1]),.5);
+ const margins=[ou-u0,u1-(ou+l.columns-1),ov-v0,v1-(ov+l.rows-1)];
+ return {projectedColumns:round(du,2),projectedRows:round(dv,2),rectangularFill:round(fill,3),cornerFill,gridAxisFill:round(area/(du*dv*p*p),3),edgeMarginsInPitch:margins.map(x=>round(x,2)),gridColumns:l.columns,gridRows:l.rows,occupancy:l.occupancy,meanResidual:l.meanResidual,pitchPixels:p};
+}
+function analyzeSurface17(rgba,w,h,roi,b){
+ const st=b.studs,g=b.silhouette?.grid,m=surfaceMask(g),l=st?.lattice;
+ const none=reason=>({status:'not-assessed',reason,footprint:null,verifiedStudCount:null,features:[],summary:{raisedLike:0,recessLike:0,ambiguous:0}});
+ if(!m||!st)return none('No usable silhouette or circle analysis.');
+ const geom=surfaceGeometry(b,l);
+ const features=st.candidates.map(c=>({candidateId:c.id,gridSupported:c.gridSupported,...surfaceAppearance(rgba,w,h,roi,c,g,m)}));
+ const grid=features.filter(c=>c.gridSupported),count=grid.length,holes=grid.filter(c=>c.appearance==='recess-like').length,consistent=grid.filter(c=>c.appearance==='surface-consistent').length;
+ const calibrated=st.status==='grid-supported',rectangular=geom&&geom.rectangularFill>=.70&&geom.gridAxisFill>=.70&&(geom.cornerFill.every(v=>v>=.45)||(count>=12&&l.occupancy>=.90&&geom.cornerFill.every(v=>v>=.30)&&geom.cornerFill.filter(v=>v>=.45).length>=3));
+ const aligned=geom&&Math.abs(geom.projectedColumns-l.columns)<=.65&&Math.abs(geom.projectedRows-l.rows)<=.65&&geom.edgeMarginsInPitch.every(n=>n>=.10&&n<=1.03);
+ const regular=calibrated&&count>=3&&l.meanResidual<=.16&&l.occupancy>=.72&&rectangular&&aligned;
+ const recessPattern=calibrated&&count>=3&&holes/count>=.56;
+ const raisedPattern=regular&&!recessPattern&&holes/count<=.18&&consistent/count>=.55;
+ for(const f of features)f.interpretation=f.gridSupported&&recessPattern&&f.appearance==='recess-like'?'recess-like':f.gridSupported&&raisedPattern&&f.appearance==='surface-consistent'?'raised-like':'ambiguous';
+ const summary={raisedLike:features.filter(f=>f.interpretation==='raised-like').length,recessLike:features.filter(f=>f.interpretation==='recess-like').length,ambiguous:features.filter(f=>f.interpretation==='ambiguous').length};
+ const footprint=raisedPattern?{status:'estimated-top-grid',lengthStuds:Math.max(l.columns,l.rows),widthStuds:Math.min(l.columns,l.rows),observedCircleCount:count,expectedGridCells:l.rows*l.columns,projectedOnly:true,note:'Provisional rectangular footprint from spacing and outline; height and physical dimensions unknown.'}:null;
+ return {status:raisedPattern?'stud-like-grid':recessPattern?'recess-like-pattern':count?'ambiguous-grid':features.length?'isolated-candidates':'no-circle-candidates',verifiedStudCount:null,footprint,geometry:geom,features,summary,reason:raisedPattern?'Regular surface-consistent circles with outline agreement':recessPattern?'Repeated contrast or missing foreground at circle centers':!calibrated?'No calibrated regular grid':!rectangular?'Silhouette does not support a rectangular grid':!aligned?'Grid and outline dimensions do not agree':!regular?'Grid is not sufficiently regular':'Circle appearance is inconclusive'};
+}
+function surfaceSummary17(boxes){const s={studLikePieces:0,recessLikePieces:0,ambiguousPieces:0,footprintEstimates:0,raisedLikeFeatures:0,recessLikeFeatures:0,notAssessedPieces:0};for(const b of boxes){const a=b.surfaceAnalysis;if(!a||a.status==='not-assessed'){s.notAssessedPieces++;continue}if(a.status==='stud-like-grid')s.studLikePieces++;else if(a.status==='recess-like-pattern')s.recessLikePieces++;else if(a.status!=='no-circle-candidates')s.ambiguousPieces++;if(a.footprint)s.footprintEstimates++;s.raisedLikeFeatures+=a.summary.raisedLike;s.recessLikeFeatures+=a.summary.recessLike}return s}
+
+// Test18: color families and independent, explicitly provisional projected dimension evidence.
+function rgbFamily18(r,g,b){
+ const hi=Math.max(r,g,b),lo=Math.min(r,g,b),d=hi-lo,v=hi/255,s=hi?d/hi:0;
+ if(hi<48&&(d<17||s<.42))return 'black';
+ if(d<15||s<.13)return hi>207?'white':hi<72?'black':hi>166?'light gray':'gray';
+ let h=60*(hi===r?(g-b)/d:hi===g?2+(b-r)/d:4+(r-g)/d);if(h<0)h+=360;
+ if(s<.25&&hi>163&&h>=20&&h<=67)return 'tan';
+ if(s<.21)return hi>207?'white':hi<72?'black':hi>166?'light gray':'gray';
+ if(h<14||h>=345)return v>.70&&s<.48?'pink':v<.62&&s<.55&&h<14?'brown':v<.40?'dark red':'red';
+ if(h<44)return v<.57?'brown':s<.48?'tan':'orange';
+ if(h<67)return v<.47?'tan':s<.37?'tan':'yellow';
+ if(h<165)return 'green';
+ if(h<195)return 'turquoise';
+ if(h<255)return 'blue';
+ if(h<290)return 'purple';
+ return v>.62||s<.55?'pink':'purple';
+}
+function pieceColor18(rgba,w,h,roi,b){
+ const g=b.silhouette?.grid,m=surfaceMask(g);
+ const unavailable=reason=>({status:'unknown',family:null,reason,samples:0,medianRgb:null,alternatives:[]});
+ if(!m||b.silhouette.status!=='estimated')return unavailable('No reliable foreground silhouette');
+ const votes=new Map(),samples=[],step=Math.max(1,Math.ceil(Math.sqrt(w*h/6000)));
+ // Only sample foreground interior; avoid carpet, box padding, and silhouette edges.
+ for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+  const gx=Math.floor((roi.x+(x+.5)*roi.w/w-g.roi.x)*g.width/g.roi.w),gy=Math.floor((roi.y+(y+.5)*roi.h/h-g.roi.y)*g.height/g.roi.h);
+  if(gx<=0||gy<=0||gx>=g.width-1||gy>=g.height-1)continue;
+  const k=gy*g.width+gx;if(!m[k]||!m[k-1]||!m[k+1]||!m[k-g.width]||!m[k+g.width])continue;
+  const i=4*(y*w+x),rgb=[rgba[i],rgba[i+1],rgba[i+2]];if(rgba[i+3]<128)continue;
+  const f=rgbFamily18(...rgb);samples.push(rgb);votes.set(f,(votes.get(f)||0)+1);
+ }
+ if(samples.length<25)return unavailable('Too few reliable foreground pixels');
+ const families=[...votes].sort((a,b)=>b[1]-a[1]),top=families[0][0],share=families[0][1]/samples.length;
+ const rgb=[0,1,2].map(k=>Math.round(quantile(samples.map(a=>a[k]),.5))),dominantSamples=samples.filter(x=>rgbFamily18(...x)===top);
+ const swatch=[0,1,2].map(k=>Math.round(quantile(dominantSamples.map(a=>a[k]),.5)));
+ const alternatives=families.slice(0,4).map(([family,n])=>({family,fraction:round(n/samples.length,3)}));
+ const neutral=new Set(['white','light gray','gray','black']),neutralShare=families.filter(([f])=>neutral.has(f)).reduce((n,[f,c])=>n+c,0)/samples.length;
+ // Neutral shadows can be mistaken for different colors; broad family, not catalog color.
+ let family=top,status=share>=.64?'dominant':share>=.48?'tentative':'mixed-or-uncertain';
+ if(neutralShare>=.85&&neutral.has(top)){family=rgbFamily18(...rgb);status=share>=.64?'dominant':'tentative'}
+ else if((top==='red'||top==='dark red')&&families.filter(([f])=>f==='red'||f==='dark red').reduce((n,[f,c])=>n+c,0)/samples.length>=.72){family=rgbFamily18(...rgb)==='dark red'?'dark red':'red';status='dominant'}
+ else if(status==='mixed-or-uncertain')family=null;
+ return {status,family,medianRgb:rgb,dominantRgb:swatch,dominantShare:round(share,3),samples:samples.length,alternatives,note:'Approximate visible color family from photo pixels; lighting, prints, transparent pieces and reflections may change it.'};
+}
+function outlineFit18(b,angle,pitch){
+ const g=b.silhouette?.grid,area=b.silhouette?.areaPixels;if(!g||!area||!Number.isFinite(angle)||!(pitch>0))return null;
+ const A=angle*Math.PI/180,ux=Math.cos(A),uy=Math.sin(A),dx=g.roi.w/g.width,dy=g.roi.h/g.height,us=[],vs=[];
+ for(let i=0;i<g.runs.length;i+=3){const y=g.roi.y+(g.runs[i]+.5)*dy,x=g.roi.x+(g.runs[i+1]+.5)*dx;for(let j=0;j<g.runs[i+2];j++){const xx=x+j*dx;us.push((xx*ux+y*uy)/pitch);vs.push((-xx*uy+y*ux)/pitch)}}
+ if(us.length<20)return null;
+ const u0=quantile(us,.01),u1=quantile(us,.99),v0=quantile(vs,.01),v1=quantile(vs,.99);
+ const du=u1-u0+(Math.abs(ux)*dx+Math.abs(uy)*dy)/pitch,dv=v1-v0+(Math.abs(uy)*dx+Math.abs(ux)*dy)/pitch;
+ if(!(du>0&&dv>0&&u1>u0&&v1>v0))return null;
+ const counts=[0,0,0,0];for(let i=0;i<us.length;i++){const x=(us[i]-u0)/(u1-u0),y=(vs[i]-v0)/(v1-v0);if(x>=0&&x<=1&&y>=0&&y<=1&&(x<.20||x>.80)&&(y<.20||y>.80))counts[(x>.80?1:0)+(y>.80?2:0)]++}
+ const cArea=(u1-u0)*(v1-v0)*pitch*pitch*.04;
+ return {columns:round(du,2),rows:round(dv,2),fill:round(area/(du*dv*pitch*pitch),3),cornerFill:counts.map(n=>round(Math.min(1,n*dx*dy/Math.max(1,cArea)),3)),u0,u1,v0,v1,angleDegrees:angle,pitchPixels:pitch};
+}
+function dimensions18(b,scale){
+ const a=b.surfaceAnalysis,l=b.studs?.lattice,g=a?.geometry,prior=a?.footprint;
+ const result=(w,h,tier,reason,extra={})=>({status:'candidate',tier,widthStuds:Math.min(w,h),lengthStuds:Math.max(w,h),projectedOnly:true,verified:false,raisedStudCount:null,reason,...extra});
+ const unknown=reason=>({status:'unknown',tier:null,widthStuds:null,lengthStuds:null,verified:false,projectedOnly:true,reason});
+ if(prior)return result(prior.widthStuds,prior.lengthStuds,'surface-grid','Test 17 surface and grid agreement',{observedGridCells:prior.observedCircleCount});
+ if(a?.status==='recess-like-pattern')return unknown('Recess-like surface; no top-grid estimate');
+ if(b.silhouette?.status!=='estimated'||!(scale?.pitchPixels>0))return unknown('Unreliable silhouette or no shared spacing');
+ const pitch=scale.pitchPixels;
+ if(g&&l&&b.studs.status==='grid-supported'&&Math.abs(l.pitchPixels/pitch-1)<=.18){
+  const n=l.observedCells,holes=(a.features||[]).filter(f=>f.gridSupported&&f.appearance==='recess-like').length;
+  const corners=g.cornerFill.every(v=>v>=.45)||(n>=12&&l.occupancy>=.9&&g.cornerFill.every(v=>v>=.30)&&g.cornerFill.filter(v=>v>=.45).length>=3);
+  const alignment=Math.abs(g.projectedColumns-l.columns)<=.65&&Math.abs(g.projectedRows-l.rows)<=.65&&g.edgeMarginsInPitch.every(v=>v>=.10&&v<=1.05);
+  if(n>=4&&l.occupancy>=.80&&l.meanResidual<=.13&&g.rectangularFill>=.70&&g.gridAxisFill>=.73&&corners&&alignment&&holes/n<=.25){
+   return result(l.rows,l.columns,'geometry-grid','Strong geometric grid and outline agree; surface type is uncertain',{observedGridCells:n,surfaceUnconfirmed:true});
+  }
+  // Recover one extraneous edge row/column only where a well-filled shorter grid agrees with the silhouette.
+  const cols=Math.round(g.projectedColumns),rows=Math.round(g.projectedRows);
+  if(cols>=1&&rows>=1&&cols<=l.columns&&rows<=l.rows&&(cols<l.columns||rows<l.rows)&&l.columns-cols+l.rows-rows===1&&Math.abs(g.projectedColumns-cols)<=.55&&Math.abs(g.projectedRows-rows)<=.55&&g.rectangularFill>=.85&&g.gridAxisFill>=.78&&g.cornerFill.every(x=>x>=.65)&&l.meanResidual<=.16&&holes/n<=.2){
+   let best=null;
+   for(let c0=0;c0<=l.columns-cols;c0++)for(let r0=0;r0<=l.rows-rows;r0++){
+    const margin=[g.edgeMarginsInPitch[0]+c0,g.edgeMarginsInPitch[1]+l.columns-cols-c0,g.edgeMarginsInPitch[2]+r0,g.edgeMarginsInPitch[3]+l.rows-rows-r0];
+    if(!margin.every(x=>x>=.08&&x<=1.18))continue;
+    const cells=l.cells.filter(c=>c.column>=c0&&c.column<c0+cols&&c.row>=r0&&c.row<r0+rows);
+    if(cells.length<4||cells.length/(cols*rows)<.75||cells.length/n<.7)continue;
+    const score=cells.length-.2*margin.reduce((s,x)=>s+Math.abs(x-.5),0);
+    if(!best||score>best.score)best={score,cells:cells.length,margin};
+   }
+   if(best)return result(rows,cols,'repaired-grid','One conflicting edge row/column excluded; review this hypothesis',{observedGridCells:best.cells,rawGridCells:n,surfaceUnconfirmed:true});
+  }
+ }
+ // Small silhouettes: no automatic claim of studs or part type, only a lower-evidence candidate.
+ if(scale.sources<2||scale.status!=='estimated-from-multiple-pieces')return unknown('Small-piece inference needs multiple spacing references');
+ const ext=b.silhouette.orientedExtent;
+ if(!ext||ext.longPixels/pitch>5.25||b.silhouette.areaPixels/(ext.longPixels*ext.shortPixels)<.86)return unknown('No sufficiently rectangular compact outline');
+ const f=outlineFit18(b,ext.angleDegrees,pitch);if(!f||f.fill<.83||f.cornerFill.some(x=>x<.58))return unknown('Weak corner or rectangle evidence');
+ const c=Math.round(f.columns),r=Math.round(f.rows);
+ if(c<1||r<1||Math.max(c,r)>5||Math.abs(f.columns-c)>.30||Math.abs(f.rows-r)>.30)return unknown('Projected outline is not close to integer stud spacing');
+ if(l&&(Math.max(l.rows,l.columns)>Math.max(c,r)+1||Math.min(l.rows,l.columns)>Math.min(c,r)+1))return unknown('Outline conflicts with a detected circle grid');
+ return result(c,r,'outline-only','Compact rectangular silhouette near integer spacing; may be tile, underside, brick or another shape',{surfaceUnconfirmed:true,outline:{columns:f.columns,rows:f.rows,cornerFill:f.cornerFill,fill:f.fill}});
+}
+function pieceSummary18(boxes){const s={surfaceGrid:0,geometryGrid:0,repairedGrid:0,outlineOnly:0,unknownDimensions:0,colorDominant:0,colorTentative:0,colorUnknown:0};for(const b of boxes){const d=b.dimensions18,t=d?.tier;if(t==='surface-grid')s.surfaceGrid++;else if(t==='geometry-grid')s.geometryGrid++;else if(t==='repaired-grid')s.repairedGrid++;else if(t==='outline-only')s.outlineOnly++;else s.unknownDimensions++;const c=b.color18;if(c?.status==='dominant')s.colorDominant++;else if(c?.status==='tentative')s.colorTentative++;else s.colorUnknown++}return s}
+function dimLabel18(b){const d=b.dimensions18;return d?.status==='candidate'?(d.tier==='surface-grid'?' ~':' ?')+d.widthStuds+'×'+d.lengthStuds:''}
+
+// Test19: visible shape/face families, never infer invisible height or exact catalog IDs.
+function shape19(b,pitch){
+ const s=b.silhouette,g=s?.grid,e=s?.orientedExtent;if(s?.status!=='estimated'||!g||!e||!(e.longPixels>0&&e.shortPixels>0))return null;
+ const m=surfaceMask(g),dx=g.roi.w/g.width,dy=g.roi.h/g.height,A=e.angleDegrees*Math.PI/180,ux=Math.cos(A),uy=Math.sin(A),P=[];
+ for(let y=0;y<g.height;y++)for(let x=0;x<g.width;x++)if(m[y*g.width+x]){const X=g.roi.x+(x+.5)*dx,Y=g.roi.y+(y+.5)*dy;P.push([X*ux+Y*uy,-X*uy+Y*ux])}
+ if(P.length<30)return null;
+ const u=P.map(a=>a[0]),v=P.map(a=>a[1]),u0=quantile(u,.01),u1=quantile(u,.99),v0=quantile(v,.01),v1=quantile(v,.99),du=u1-u0,dv=v1-v0;
+ if(du<=0||dv<=0)return null;
+ const bins=Array.from({length:10},()=>[]),rads=new Float32Array(24),corners=[0,0,0,0];
+ for(const [U,V] of P){const a=(U-u0)/du,z=(V-v0)/dv; if(a>=0&&a<=1)bins[Math.min(9,Math.floor(a*10))].push(z);
+  if(a>=0&&a<=1&&z>=0&&z<=1&&(a<.20||a>.80)&&(z<.20||z>.80))corners[(a>.80?1:0)+(z>.80?2:0)]++;
+  const xx=2*a-1,yy=2*z-1,ang=Math.atan2(yy,xx),k=Math.min(23,Math.floor((ang+Math.PI)*24/(2*Math.PI)));rads[k]=Math.max(rads[k],Math.hypot(xx,yy));
+ }
+ const radial=Array.from(rads),med=quantile(radial,.5),radialSpread=med?(quantile(radial,.9)-quantile(radial,.1))/med:1;
+ const widths=bins.map(v=>v.length>=5?Math.max(0,quantile(v,.95)-quantile(v,.05)):0),coreWidth=quantile(widths.slice(2,8),.5),endA=(widths[0]+widths[1])/2,endB=(widths[8]+widths[9])/2;
+ const fill=s.areaPixels/(e.longPixels*e.shortPixels),cornerArea=du*dv*.04,cornerFill=corners.map(n=>Math.min(1,n*dx*dy/Math.max(1,cornerArea)));
+ const p=Number.isFinite(pitch)&&pitch>0?pitch:null;
+ return {angleDegrees:e.angleDegrees,longPixels:e.longPixels,shortPixels:e.shortPixels,aspect:round(e.longPixels/e.shortPixels,3),rectFill:round(fill,3),radialSpread:round(radialSpread,3),radialMin:round(quantile(radial,.1),3),radialMax:round(quantile(radial,.9),3),cornerFill:cornerFill.map(x=>round(x,3)),crossSectionWidths:widths.map(x=>round(x,3)),taperRatio:round(Math.min(endA,endB)/Math.max(.01,Math.max(endA,endB)),3),centerWidth:round(coreWidth,3),longUnits:p?round(e.longPixels/p,2):null,shortUnits:p?round(e.shortPixels/p,2):null,axes:{u0,u1,v0,v1,ux,uy},pitchPixels:p};
+}
+function smoothEvidence19(rgba,w,h,roi,b,shape){
+ const g=b.silhouette?.grid,m=surfaceMask(g);if(!m||!shape)return null;
+ // Sample a deeper foreground interior to avoid exterior edges, printed rims, and carpet.
+ const stride=Math.max(1,Math.ceil(Math.sqrt(w*h/3500))),radius=Math.max(1,Math.round(Math.min(w,h)*.018)),levels=[],grads=[],colors=[];
+ function inside(x,y){const xx=Math.floor((roi.x+(x+.5)*roi.w/w-g.roi.x)*g.width/g.roi.w),yy=Math.floor((roi.y+(y+.5)*roi.h/h-g.roi.y)*g.height/g.roi.h);if(xx<2||yy<2||xx>=g.width-2||yy>=g.height-2)return false;const k=yy*g.width+xx;return m[k]&&m[k-2]&&m[k+2]&&m[k-2*g.width]&&m[k+2*g.width]}
+ function pix(x,y){const i=4*(y*w+x);return [rgba[i],rgba[i+1],rgba[i+2]]}
+ for(let y=radius;y<h-radius;y+=stride)for(let x=radius;x<w-radius;x+=stride){if(!inside(x,y)||!inside(x-radius,y)||!inside(x+radius,y)||!inside(x,y-radius)||!inside(x,y+radius))continue;
+  const p=pix(x,y),V=Math.max(...p),sum=Math.max(24,p[0]+p[1]+p[2]);levels.push(V);colors.push([p[0]/sum,p[1]/sum,p[2]/sum]);
+  const neighbors=[pix(x-radius,y),pix(x+radius,y),pix(x,y-radius),pix(x,y+radius)];
+  grads.push(Math.max(...neighbors.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])/Math.sqrt(3)/Math.max(40,V))));
+ }
+ if(levels.length<25)return null;
+ const med=quantile(levels,.5),spread=(quantile(levels,.9)-quantile(levels,.1))/Math.max(40,med),edge=grads.filter(v=>v>.13).length/grads.length;
+ const mid=[0,1,2].map(i=>quantile(colors.map(c=>c[i]),.5)),chrom=quantile(colors.map(c=>Math.hypot(...c.map((v,i)=>v-mid[i]))),.9);
+ return {sampleCount:levels.length,brightness:round(med,1),brightnessSpread:round(spread,3),edgeFraction:round(edge,3),colorSpread:round(chrom,3)};
+}
+// Robust 1D pattern fitting using circle centers and their appearance; no need for the 2D lattice to have succeeded.
+function holeLine19(b,shape){
+ const p=shape?.pitchPixels;if(!p||shape.aspect<2.55||shape.shortUnits>2.7||shape.longUnits<3.2||shape.rectFill<.66)return null;
+ const {u0,u1,v0,v1,ux,uy}=shape.axes,features=new Map((b.surfaceAnalysis?.features||[]).map(f=>[f.candidateId,f]));
+ const points=(b.studs?.candidates||[]).map(c=>{
+  const f=features.get(c.id),r=(c.radiusX+c.radiusY)/2,U=(c.x*ux+c.y*uy-u0)/p,V=(-c.x*uy+c.y*ux-(v0+v1)/2)/p;
+  return {id:c.id,U,V,r:r/p,e:c.evidence,appearance:f?.appearance};
+ }).filter(c=>c.appearance==='recess-like'&&c.e>=.82&&c.r>=.13&&c.r<=.40&&Math.abs(c.V)<=Math.max(.30,.28*(v1-v0)/p)&&c.U>=.15&&c.U<=(u1-u0)/p-.15).sort((a,b)=>b.e-a.e).slice(0,48);
+ let best=null;
+ for(const a of points)for(const z of points){
+  const step=z.U-a.U;if(step<.81||step>1.20||Math.abs(a.V-z.V)>.18)continue;
+  const byCell=new Map();for(const q of points){if(q.r<a.r*.65||q.r>a.r*1.55||Math.abs(q.V-a.V)>.19)continue;const x=(q.U-a.U)/step,k=Math.round(x),res=Math.abs(x-k);if(res>.15)continue;
+   if(!byCell.has(k)||byCell.get(k).res>res)byCell.set(k,{...q,res,k});
+  }
+  const sorted=[...byCell.values()].sort((a,b)=>a.k-b.k);let run=[];
+  for(const q of sorted){if(run.length&&q.k!==run[run.length-1].k+1)run=[];run.push(q);
+   if(run.length<3)continue;
+   const span=(run[run.length-1].U-run[0].U)*p/shape.longPixels; if(span<.47)continue;
+   const score=run.length+span;if(!best||score>best.score)best={score,ids:run.map(c=>c.id),observedHoleLikeCount:run.length,spanFraction:round(span,3),pitchPixels:round(step*p,2),meanCrossAxis:round(run.reduce((t,c)=>t+c.V,0)/run.length,3)};
+  }
+ }
+ if(!best)return null;
+ const {score,...result}=best;return result;
+}
+// Detect two perpendicular rows of recessed circles on a non-rectangular connector.
+function angledHoles19(b,shape){
+ const p=shape?.pitchPixels;if(!p||shape.rectFill>.76||shape.longUnits<3.1)return null;
+ const f=new Map((b.surfaceAnalysis?.features||[]).map(a=>[a.candidateId,a]));
+ const points=(b.studs?.candidates||[]).filter(c=>c.evidence>=.86&&f.get(c.id)?.appearance==='recess-like'&&c.radiusX/p>=.13&&c.radiusX/p<=.40).sort((a,b)=>b.evidence-a.evidence).slice(0,40);
+ if(points.length<5)return null;const lineMap=new Map();
+ for(const a of points)for(const z of points){const dx=z.x-a.x,dy=z.y-a.y,dist=Math.hypot(dx,dy);if(dist/p<.80||dist/p>1.20)continue;
+  const ux=dx/dist,uy=dy/dist,map=new Map();
+  for(const c of points){let x=(c.x-a.x)*ux+(c.y-a.y)*uy,y=-(c.x-a.x)*uy+(c.y-a.y)*ux,q=x/dist,k=Math.round(q),res=Math.abs(q-k);if(Math.abs(y)/p>.16||res>.16)continue;
+   if(!map.has(k)||map.get(k).res>res)map.set(k,{c,res,k});}
+  let run=[];for(const v of [...map.values()].sort((a,b)=>a.k-b.k)){if(run.length&&v.k!==run[run.length-1].k+1)run=[];run.push(v);if(run.length>=3){const ids=run.map(a=>a.c.id),key=ids.slice().sort((a,b)=>a-b).join(',');if(!lineMap.has(key))lineMap.set(key,{ids,start:run[0].c,end:run[run.length-1].c,ux,uy})}}
+ }
+ const lines=[...lineMap.values()].sort((a,b)=>b.ids.length-a.ids.length).slice(0,48);let best=null;for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){const a=lines[i],z=lines[j];if(Math.abs(a.ux*z.ux+a.uy*z.uy)>.35)continue;const dist=Math.min(...[a.start,a.end].flatMap(x=>[z.start,z.end].map(y=>Math.hypot(x.x-y.x,x.y-y.y))));if(dist/p>.40)continue;
+  const ids=[...new Set([...a.ids,...z.ids])];if(ids.length<5||a.ids.length+z.ids.length-ids.length>1)continue;if(!best||ids.length>best.observedHoleLikeCount)best={ids,observedHoleLikeCount:ids.length,armCounts:[a.ids.length,z.ids.length]};
+ }return best;
+}
+function classifyFamily19(rgba,w,h,roi,b,scale){
+ const shape=shape19(b,scale?.pitchPixels),s=b.surfaceAnalysis,d=b.dimensions18,st=b.studs;
+ const unknown=reason=>({status:'unknown',family:null,confidence:'unresolved',face:'unknown',height:'unknown',reason,shape,texture:null,holeLine:null});
+ if(!shape)return unknown('No reliable piece outline');
+ const tex=smoothEvidence19(rgba,w,h,roi,b,shape),holes=holeLine19(b,shape);
+ const result=(family,confidence,face,reason,extra={})=>({status:'candidate',family,confidence,face,height:'unknown',reason,shape,texture:tex,holeLine:holes,exactPartId:null,...extra});
+ const grid=d?.tier==='surface-grid',geometry=d?.tier==='geometry-grid'||d?.tier==='repaired-grid';
+ const ax=shape.axes,central=c=>{const u=(c.x*ax.ux+c.y*ax.uy-ax.u0)/(ax.u1-ax.u0),v=(-c.x*ax.uy+c.y*ax.ux-ax.v0)/(ax.v1-ax.v0);return u>.11&&u<.89&&v>.13&&v<.87};
+ const strongCircles=st?.candidates?.filter(c=>c.evidence>=.86&&c.circumferenceSupport>=.68&&central(c)).length||0;
+ const innerGrid=st?.candidates?.filter(c=>c.gridSupported&&central(c)).length||0;
+ const sf=new Map((s?.features||[]).map(f=>[f.candidateId,f]));
+ const centralRecess=st?.candidates?.some(c=>central(c)&&c.evidence>=.86&&sf.get(c.id)?.appearance==='recess-like');
+ const corners=shape.cornerFill.slice().sort((a,b)=>a-b);
+ const roundish=shape.aspect<=1.28&&shape.rectFill>=.51&&shape.rectFill<=.85&&shape.radialSpread<=.12&&shape.radialMin>=.78&&corners[2]<.59;
+ if(roundish)return result('round-piece','supported',s?.status==='recess-like-pattern'?'recess-like surface':'round face, studs/holes unresolved','Near-circular outer silhouette; disc, wheel or round plate not distinguished',{projectedDiameterStudUnits:shape.pitchPixels?round((shape.longUnits+shape.shortUnits)/2,1):null});
+ if(holes&&holes.observedHoleLikeCount>=3)return result('technic-beam-like','supported','linear recess-like circles','Repeated recess-like centers form a long evenly spaced line; likely perforated beam',{observedHoleLikeCount:holes.observedHoleLikeCount});
+ const angled=angledHoles19(b,shape);if(angled)return result('angled-technic-like','supported','two intersecting rows of recess-like circles','Two perpendicular rows of regularly spaced recess-like centers',{angledHolePattern:angled,observedHoleLikeCount:angled.observedHoleLikeCount});
+ if(grid)return result('studded-rectangle','supported','stud-like grid','Regular circle lattice agrees with rectangular outline; plate vs brick requires height');
+ if(geometry)return result('rectangular-grid','tentative','grid, surface uncertain','Dimension grid matches outline but raised studs are not established');
+ // Smoothness is evaluated only on the observed face, never inferred as actual tile identity.
+ const smooth=tex&&tex.edgeFraction<=.10&&tex.brightnessSpread<=.30&&tex.colorSpread<=.12;
+ const rectangular=shape.rectFill>=.79&&corners[1]>=.43;
+ if(rectangular&&smooth&&s?.status!=='recess-like-pattern'&&strongCircles<=1&&!centralRecess&&innerGrid<3)
+  return result('smooth-faced-rectangle','tentative','smooth visible face','Flat color and weak interior edges; possible tile, slope or side face, not confirmed tile');
+ const ww=shape.crossSectionWidths,sign=ww[9]>=ww[0]?1:-1,monotonic=ww.slice(1).filter((v,i)=>sign*(v-ww[i])>=-.04).length;
+ const taper=shape.rectFill>=.50&&shape.rectFill<.84&&shape.taperRatio<.67&&shape.aspect>=1.10&&shape.centerWidth>=.40&&Math.max(ww[0],ww[9])>.55&&monotonic>=7;
+ const angularWedge=shape.rectFill>=.48&&shape.rectFill<.70&&shape.aspect>=1.45&&corners[1]<.24&&corners[2]>.45&&tex&&tex.edgeFraction<.10&&tex.colorSpread<.12;
+ if((taper||angularWedge)&&(!shape.pitchPixels||shape.longUnits>=2.0))return result('tapered-piece','tentative','tapered outline','One end narrows significantly; possible wedge or slope-like shape');
+ if((shape.rectFill<.73&&corners[1]<.48)||(shape.rectFill<.80&&shape.radialSpread>.12&&corners[2]<.40))return result('irregular-specialty','tentative','irregular outline','Outline is not a filled rectangle or a circle; exact specialty family unresolved');
+ if(s?.status==='recess-like-pattern')return result('recessed-face','tentative','recess-like circles','Recess-like pattern but not a straight perforated beam; possible underside or other recessed face');
+ if(rectangular)return result('rectangular-face-unresolved','tentative','unknown face','Broad rectangular silhouette only; may be brick, plate, tile, side or underside');
+ return {...unknown('No family meets conservative evidence rules'),shape,texture:tex,holeLine:holes};
+}
+function familySummary19(boxes){const n={supported:0,tentative:0,unknown:0,byFamily:{}};for(const b of boxes){const a=b.family19;if(a?.status!=='candidate'){n.unknown++;continue}n[a.confidence==='supported'?'supported':'tentative']++;n.byFamily[a.family]=(n.byFamily[a.family]||0)+1}return n}
+const FAMILY_LABEL19={'round-piece':'Round piece','technic-beam-like':'Technic beam?','angled-technic-like':'Angled Technic?','studded-rectangle':'Studded rectangle','rectangular-grid':'Rectangular grid?','smooth-faced-rectangle':'Smooth face?','tapered-piece':'Tapered piece?','irregular-specialty':'Irregular / specialty?','recessed-face':'Recessed face?','rectangular-face-unresolved':'Rectangle, face unknown'};
+function familyLabel19(b){return FAMILY_LABEL19[b.family19?.family]||'Family unknown'}
+
+// Test 20: preserve prior estimates; fill only well-supported missing lattice edge cells.
+// No newly hypothesized grid cell is added to the observed circle list.
+function dimensions20(b,scale){
+ const old=b.dimensions18;
+ if(old?.status==='candidate')return {...old,source:'test18',verified:false};
+ const f=b.family19,s=f?.shape,l=b.studs?.lattice,g=b.surfaceAnalysis?.geometry;
+ const unknown=reason=>({status:'unknown',tier:null,widthStuds:null,lengthStuds:null,projectedOnly:true,verified:false,raisedStudCount:null,reason,source:'test20'});
+ const result=(w,h,tier,reason,extra={})=>({status:'candidate',tier,widthStuds:Math.min(w,h),lengthStuds:Math.max(w,h),projectedOnly:true,verified:false,raisedStudCount:null,source:'test20',surfaceUnconfirmed:true,reason,...extra});
+ if(!s||b.silhouette?.status!=='estimated'||!Number.isFinite(scale?.pitchPixels)||scale.pitchPixels<=0||scale.sources<2||scale.status!=='estimated-from-multiple-pieces')return unknown('Needs a reliable outline and multiple spacing references');
+ if(f.family&&!['rectangular-face-unresolved','rectangular-grid','smooth-faced-rectangle','studded-rectangle'].includes(f.family)||b.surfaceAnalysis?.status==='recess-like-pattern')return unknown('Nonrectangular or recessed family: rectangular dimensions not inferred');
+ const corners=s.cornerFill||[],goodCorners=corners.length===4&&corners.every(x=>x>=.52);
+ if(g&&l&&b.studs?.status==='grid-supported'&&goodCorners&&s.rectFill>=.80&&l.meanResidual<=.13&&g.gridAxisFill>=.82&&Math.abs(l.pitchPixels/scale.pitchPixels-1)<=.16){
+  const angle=Math.abs((((l.angleDegrees-s.angleDegrees)%90)+135)%90-45);
+  let cols=l.columns,rows=l.rows;
+  const margins=g.edgeMarginsInPitch;
+  const add=margins.map(x=>x>=1.15?Math.round(x-.5):0),adjusted=margins.map((x,i)=>x-add[i]);
+  cols+=add[0]+add[1];rows+=add[2]+add[3];
+  const n=l.observedCells,holes=(b.surfaceAnalysis.features||[]).filter(x=>x.gridSupported&&x.appearance==='recess-like').length;
+  const short=Math.min(rows,cols),long=Math.max(rows,cols),added=add.reduce((a,x)=>a+x,0);
+  // Silhouette can include a side face; require the observed rows/columns to agree,
+  // and never invent a missing transverse row for a one-row grid.
+  const aligned=angle<=12&&Math.abs(g.projectedColumns-cols)<=.48&&Math.abs(g.projectedRows-rows)<=.48&&Math.abs(s.longUnits-long)<=.48&&Math.abs(s.shortUnits-short)<=.45;
+  const single=short===1&&Math.min(l.rows,l.columns)===1&&long>=3&&n>=3&&n/long>=.66&&l.occupancy>=.85;
+  const multiple=short>=2&&Math.min(l.rows,l.columns)>=2&&n>=6&&n/(rows*cols)>=.70&&l.occupancy>=.70&&added===0;
+  if(aligned&&(single||multiple)&&long<=16&&added<=2&&adjusted.every(x=>x>=.10&&x<=1.05)&&holes/n<=.20)
+   return result(cols,rows,'partial-grid','Visible circle grid and rectangular projection agree despite missing cells; surface and physical dimensions require review',{observedGridCells:n,gridCellCapacity:cols*rows,unobservedGridCells:cols*rows-n,addedEdgeRowsOrColumns:added,gridCandidateIds:l.cells?.map(c=>c.candidateId)||[],edgeMarginsInPitch:adjusted.map(x=>round(x,3))});
+ }
+ const wi=Math.round(s.shortUnits),le=Math.round(s.longUnits);
+ if(!Number.isFinite(wi)||!Number.isFinite(le)||wi<1||le<1||!goodCorners||s.rectFill<.73)return unknown(old?.reason||'Insufficient outline support');
+ // Compact pieces can have too few visible grid cells for a lattice. Do not use a
+ // broad silhouette alone if an incompatible lattice has already been found.
+ const compact=le<=3&&wi<=3&&Math.abs(s.shortUnits-wi)<=.27&&Math.abs(s.longUnits-le)<=.36;
+ const longer=le<=8&&wi<=3&&s.rectFill>=.84&&corners.every(x=>x>=.70)&&Math.abs(s.shortUnits-wi)<=.22&&Math.abs(s.longUnits-le)<=.30;
+ if((compact||longer)&&(!l||(Math.min(l.rows,l.columns)===wi&&Math.max(l.rows,l.columns)===le)))
+  return result(wi,le,compact?'compact-outline':'extended-outline','Projected rectangular outline near integer spacing; a side face or nonstandard part can have the same outline',{outline:{longUnits:s.longUnits,shortUnits:s.shortUnits,rectFill:s.rectFill,cornerFill:s.cornerFill}});
+ return unknown(old?.reason||'Outline or circle evidence does not resolve a footprint');
+}
+function dimensionSummary20(boxes){
+ const out={candidates:0,priorCandidates:0,newCandidates:0,partialGrid:0,compactOutline:0,extendedOutline:0,unknown:0};
+ for(const b of boxes){const d=b.dimensions20;if(d?.status!=='candidate'){out.unknown++;continue}out.candidates++;if(d.source==='test18')out.priorCandidates++;else{out.newCandidates++;if(d.tier==='partial-grid')out.partialGrid++;else if(d.tier==='compact-outline')out.compactOutline++;else if(d.tier==='extended-outline')out.extendedOutline++}}
+ return out;
+}
+function dimLabel20(b){const d=b.dimensions20;return d?.status==='candidate'?(d.tier==='surface-grid'?' ~':' ?')+d.widthStuds+'×'+d.lengthStuds:''}
+
+// Independent outline-constrained circle fit. Unlike the connected-component lattice,
+// it allows separated observed cells. No synthetic circle or stud is created.
+function dimensions21(b,scale){
+ const prior=b.dimensions20;
+ if(prior?.status==='candidate')return {...prior,retainedFrom20:true};
+ const f=b.family19,s=f?.shape,a=b.surfaceAnalysis,p=scale?.pitchPixels;
+ const unknown=reason=>({...prior,status:'unknown',reason,retainedFrom20:false});
+ if(!s||b.silhouette?.status!=='estimated'||scale?.status!=='estimated-from-multiple-pieces'||!(p>0)||scale.sources<2)return unknown('No dependable shared pitch or outline');
+ if(f.family&&!['rectangular-face-unresolved','rectangular-grid','smooth-faced-rectangle','studded-rectangle'].includes(f.family)||a?.status==='recess-like-pattern')return unknown('Not a rectangular top-face candidate');
+ const c=s.cornerFill||[];
+ if(s.rectFill<.76||c.length!==4||c.some(x=>x<.45))return unknown('Incomplete or nonrectangular outline');
+ const ax=s.axes,U=ax.u1-ax.u0,V=ax.v1-ax.v0;
+ if(!(U>0&&V>0))return unknown('Invalid outline axes');
+ const cols=Math.round(s.longUnits),rows=Math.round(s.shortUnits);
+ if(cols<1||cols>12||rows<1||rows>6||Math.abs(s.longUnits-cols)>.45||Math.abs(s.shortUnits-rows)>.45)return unknown('Projected outline does not resolve an integer grid');
+ if(cols*rows===1)return unknown('One circle cannot establish a grid');
+ const feature=new Map((a?.features||[]).map(x=>[x.candidateId,x]));
+ const points=(b.studs?.candidates||[]).map(x=>({...x,appearance:feature.get(x.id),u:x.x*ax.ux+x.y*ax.uy-(ax.u0+ax.u1)/2,v:-x.x*ax.uy+x.y*ax.ux-(ax.v0+ax.v1)/2})).filter(x=>
+  x.evidence>=.76&&x.circumferenceSupport>=.65&&x.appearance&&x.appearance.appearance!=='recess-like'&&x.appearance.coreForeground>=.85&&x.appearance.surroundForeground>=.65&&
+  (x.radiusX+x.radiusY)/(2*p)>=.15&&(x.radiusX+x.radiusY)/(2*p)<=.43&&Math.abs(x.u)<U/2&&Math.abs(x.v)<V/2);
+ let best=null;
+ const n=cols*rows;
+ if(points.length<2)return unknown('Too few strong observed circles');
+ for(const k of [.90,.94,.98,1,1.02,1.06,1.10]){
+  const pitch=k*p;
+  if(Math.abs(U/pitch-cols)>.55||Math.abs(V/pitch-rows)>.48)continue;
+  for(const du of [-.22,-.11,0,.11,.22])for(const dv of [-.22,-.11,0,.11,.22]){
+   const originU=-(cols-1)/2+du,originV=-(rows-1)/2+dv;
+   const m=new Map();
+   for(const q of points){const u=q.u/pitch-originU,v=q.v/pitch-originV,i=Math.round(u),j=Math.round(v),err=Math.hypot(u-i,v-j);
+    if(i<0||j<0||i>=cols||j>=rows||err>.22)continue;
+    const merit=q.evidence-err,cell={id:q.id,i,j,err,merit};const key=i+','+j;if(!m.has(key)||m.get(key).merit<merit)m.set(key,cell)
+   }
+   const cells=[...m.values()],count=cells.length;
+   if(count<Math.max(n<=3?2:3,Math.ceil(n*.64)))continue;
+   const cs=new Set(cells.map(x=>x.i)),rs=new Set(cells.map(x=>x.j));
+   if(cs.size<Math.ceil(cols*.75)||rs.size<rows||!cs.has(0)||!cs.has(cols-1))continue;
+   if(rows===1&&cols===2&&count!==2)continue;
+   if(rows>1&&count<3)continue;
+   const residual=cells.reduce((sum,x)=>sum+x.err,0)/count;
+   if(residual>.15)continue;
+   const merit=count-residual*2-Math.abs(k-1)*.4-Math.abs(du)*.15-Math.abs(dv)*.15;
+   if(!best||best.merit<merit)best={merit,pitch,cells,residual};
+  }
+ }
+ if(!best)return unknown('Outline-constrained circular grid did not meet evidence requirements');
+ return {status:'candidate',source:'test21',tier:'sparse-outline-grid',widthStuds:Math.min(rows,cols),lengthStuds:Math.max(rows,cols),projectedOnly:true,verified:false,raisedStudCount:null,surfaceUnconfirmed:true,retainedFrom20:false,reason:'Observed circle centers fit a bounded rectangular outline, including disconnected cells; this is not a verified stud grid or physical size',observedGridCells:best.cells.length,gridCellCapacity:n,unobservedGridCells:n-best.cells.length,gridCandidateIds:best.cells.map(x=>x.id),fittedPitchPixels:round(best.pitch,2),meanResidual:round(best.residual,3)};
+}
+// Record relevant dimensions of irregular shapes separately from rectangular grid capacity.
+function shapeMeasurement21(b,scale){
+ const f=b.family19,s=f?.shape,p=scale?.pitchPixels;
+ if(!s||b.silhouette?.status!=='estimated'||!(p>0)||scale.sources<2||scale.status!=='estimated-from-multiple-pieces')return null;
+ let kind;
+ if(f.family==='round-piece'&&f.confidence==='supported')kind='round';
+ else if(f.family==='technic-beam-like'&&f.holeLine)kind='perforated-line';
+ else if(f.family==='angled-technic-like'&&f.angledHolePattern)kind='angled-perforation';
+ else if(['tapered-piece','irregular-specialty'].includes(f.family)&&s.rectFill>=.5)kind='nonrectangular-outline';
+ else if(f.family==='recessed-face')kind='recessed-outline';
+ else return null;
+ const record={kind,verified:false,projectedOnly:true,depthUnknown:true,longStudUnits:round(s.longPixels/p,1),shortStudUnits:round(s.shortPixels/p,1),pitchPixels:p,observedHoleLikeCount:f.observedHoleLikeCount??null};
+ if(kind==='round')record.diameterStudUnits=round((s.longPixels+s.shortPixels)/(2*p),1);
+ if(kind==='perforated-line'){const line=f.holeLine;record.observedHoleLikeIds=line.ids;record.holeCenterSpanStudUnits=round((line.ids.length-1)*line.pitchPixels/p,1);record.holeCenterPitchPixels=line.pitchPixels}
+ if(kind==='angled-perforation'){record.observedHoleLikeIds=f.angledHolePattern.ids;record.observedArmCounts=f.angledHolePattern.armCounts}
+ return record;
+}
+function family21(b){
+ const prior=b.family19,d=b.dimensions21,geometry=b.shapeMeasurement21;
+ if(d?.status==='candidate'&&['partial-grid','sparse-outline-grid'].includes(d.tier)&&(!prior?.family||prior.family==='rectangular-face-unresolved')){
+  return {...prior,status:'candidate',family:'partial-circle-grid',confidence:'tentative',face:'grid on visible face, studs unconfirmed',reason:'Multiple observed circle centers within the projected rectangular boundary; raised studs, underside or decoration not distinguished',height:'unknown',exactPartId:null};
+ }
+ if(d?.status==='candidate'&&['compact-outline','extended-outline'].includes(d.tier)&&!prior?.family)return {...prior,status:'candidate',family:'rectangular-face-unresolved',confidence:'tentative',face:'unknown',reason:'Compact rectangular projection; face and height need review',height:'unknown',exactPartId:null};
+ return prior;
+}
+function recognitionSummary21(boxes){
+ const n={rectangularCandidates:0,retainedRectangularCandidates:0,newSparseGrid:0,shapeMeasurements:0,piecesWithSizeEvidence:0,unresolvedSize:0,supportedFamilies:0,tentativeFamilies:0,unknownFamilies:0,byFamily:{}};
+ for(const b of boxes){let rect=b.dimensions21?.status==='candidate',sh=!!b.shapeMeasurement21,f=b.family21;
+  if(rect){n.rectangularCandidates++;if(b.dimensions21.retainedFrom20)n.retainedRectangularCandidates++;else if(b.dimensions21.tier==='sparse-outline-grid')n.newSparseGrid++}
+  if(sh)n.shapeMeasurements++;
+  if(rect||sh)n.piecesWithSizeEvidence++;else n.unresolvedSize++;
+  if(f?.status==='candidate'){n[f.confidence==='supported'?'supportedFamilies':'tentativeFamilies']++;n.byFamily[f.family]=(n.byFamily[f.family]||0)+1}else n.unknownFamilies++;
+ }
+ return n;
+}
+const FAMILY_LABEL21={...FAMILY_LABEL19,'partial-circle-grid':'Partial circle grid?'};
+function familyLabel21(b){return FAMILY_LABEL21[b.family21?.family]||'Family unknown'}
+function sizeLabel21(b){const d=b.dimensions21,m=b.shapeMeasurement21;
+ if(d?.status==='candidate')return (d.tier==='surface-grid'?' ~':' ?')+d.widthStuds+'×'+d.lengthStuds;
+ if(m?.kind==='round')return ' Ø~'+m.diameterStudUnits;
+ if(m?.kind==='perforated-line')return ' '+m.observedHoleLikeCount+'h?';
+ if(m?.kind==='angled-perforation')return ' '+m.observedArmCounts.join('+')+'h?';
+ return '';
+}
+
+async function studyStuds(snapshot,merged,onProgress){
+ const t=document.createElement('canvas'),boxes=merged.accepted,prelim=[];
+ function inspect(b,pitch=null){
+  const r=studCrop(b,snapshot.width,snapshot.height);
+  if(!b.silhouette?.grid)return {status:'not-assessed',reason:'no usable silhouette',observedCandidates:0,gridSupportedCount:0,candidates:[],lattice:null};
+  t.width=r.width;t.height=r.height;const c=t.getContext('2d',{willReadFrequently:true});c.drawImage(snapshot.source,r.roi.x,r.roi.y,r.roi.w,r.roi.h,0,0,t.width,t.height);
+  return analyzeStuds(c.getImageData(0,0,t.width,t.height).data,t.width,t.height,r.roi,b,pitch);
+ }
+ const calibration=boxes.filter(b=>Math.min(b.w,b.h)>=72&&b.w*b.h>=9500&&b.silhouette?.grid).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,24);
+ for(let i=0;i<calibration.length;i++){onProgress('Estimating pattern spacing',i,calibration.length);try{prelim.push(inspect(calibration[i]))}catch(e){}if(i%3===2)await sleep(0)}
+ const scale=photoPitch(prelim);
+ for(let i=0;i<boxes.length;i++){const b=boxes[i];onProgress('Searching for circle patterns',i,boxes.length);
+  try{b.studs=inspect(b,scale.pitchPixels)}
+  catch(e){b.studs={status:'not-assessed',reason:'Circle analysis failed: '+(e?.message||String(e)),observedCandidates:0,gridSupportedCount:0,candidates:[],lattice:null}}
+  if(i%3===2)await sleep(0);
+ }
+ const surfaceStart=performance.now();
+ for(let i=0;i<boxes.length;i++){
+  const b=boxes[i];onProgress('Analyzing piece families, dimensions and color',i,boxes.length);
+  try{const r=studCrop(b,snapshot.width,snapshot.height);t.width=r.width;t.height=r.height;const c=t.getContext('2d',{willReadFrequently:true});c.drawImage(snapshot.source,r.roi.x,r.roi.y,r.roi.w,r.roi.h,0,0,t.width,t.height);
+   const rgba=c.getImageData(0,0,t.width,t.height).data;
+   b.surfaceAnalysis=analyzeSurface17(rgba,t.width,t.height,r.roi,b);
+   b.dimensions18=dimensions18(b,scale);
+   b.color18=pieceColor18(rgba,t.width,t.height,r.roi,b);
+   b.family19=classifyFamily19(rgba,t.width,t.height,r.roi,b,scale);
+   b.dimensions20=dimensions20(b,scale);
+   b.dimensions21=dimensions21(b,scale);b.shapeMeasurement21=shapeMeasurement21(b,scale);b.family21=family21(b);
+  }catch(e){b.surfaceAnalysis=b.surfaceAnalysis||{status:'not-assessed',reason:'Surface analysis failed: '+(e?.message||String(e)),footprint:null,verifiedStudCount:null,features:[]};b.dimensions18=b.dimensions18||{status:'unknown',tier:null,reason:'Analysis failed'};b.color18=b.color18||{status:'unknown',family:null,reason:'Analysis failed'};b.family19=b.family19||{status:'unknown',family:null,confidence:'unresolved',reason:'Analysis failed'};b.dimensions20=b.dimensions20||{status:'unknown',tier:null,reason:'Analysis failed'};b.dimensions21=b.dimensions21||b.dimensions20;b.family21=b.family21||b.family19;b.shapeMeasurement21=b.shapeMeasurement21||null}
+  if(i%3===2)await sleep(0);
+ }
+ t.width=1;t.height=1;return {scale,summary:studSummary(boxes),surfaceSummary:surfaceSummary17(boxes),pieceSummary:pieceSummary18(boxes),familySummary:familySummary19(boxes),dimensionSummary20:dimensionSummary20(boxes),recognitionSummary21:recognitionSummary21(boxes),surfaceMs:Math.round(performance.now()-surfaceStart)};
+}
+function repeatedOutput(p,q){return p.inputHash!==q.inputHash&&p.rawCount>0&&q.rawCount>0&&p.outputHash===q.outputHash}
+async function scanOne(snapshot,settings,onPass,onOutline=()=>{},onStud=()=>{}){
+ const {mode,threshold,modelName,modelFile}=settings,scanId=++state.scanNumber,
+   started=performance.now(),passes=[],warnings=[],crops=cropPlan(snapshot.width,snapshot.height,mode);
+ $('progress').max=crops.length;$('progress').value=0;
+ for(let i=0;i<crops.length;i++){
+  onPass(i,crops.length);await sleep(40);
+  if(!state.session)state.session=await newSession(modelFile);
+  let p=await runCrop(snapshot,state.session,crops[i],i);
+  const comparisons=i===0?[state.previousFull].filter(Boolean):passes;
+  if(comparisons.some(q=>repeatedOutput(p,q))){
+   warnings.push('Pass '+(i+1)+' repeated an earlier output for different input pixels. Reloaded the model and retried.');
+   $('warning').textContent='Checking an unexpected repeated result…';
+   const old=state.session;state.session=null;await releaseSession(old);state.session=await newSession(modelFile);
+   p=await runCrop(snapshot,state.session,crops[i],i);
+   if(comparisons.some(q=>repeatedOutput(p,q)))throw Error('Repeated output persisted for different inputs. Scan rejected.');
+  }
+  passes.push(p);$('progress').value=i+1;
+ }
+ state.previousFull={inputHash:passes[0].inputHash,outputHash:passes[0].outputHash,rawCount:passes[0].rawCount};
+ const inferenceMs=Math.round(performance.now()-started);
+ const merged=mergeCandidates(passes,threshold);
+ const segmentStart=performance.now();
+ const segmentation=await segmentAccepted(snapshot,merged,onOutline);
+ const segmentationMs=Math.round(performance.now()-segmentStart);
+ const studStart=performance.now();const studAnalysis=await studyStuds(snapshot,merged,onStud);const studMs=Math.round(performance.now()-studStart);
+ return {scanId,photo:snapshot,modelName,mode,threshold,elapsed:Math.round(performance.now()-started),inferenceMs,segmentationMs,segmentation,studMs,studAnalysis,passes,warnings,merged};
+}
+$('stop').onclick=()=>{if(state.phase!=='batch scan')return;state.stopRequested=true;$('stop').disabled=true;$('batchStatus').textContent+=' · stopping after this photo'};
+$('scan').onclick=async()=>{
+ if(state.phase!=='idle'||!state.batch.length||!state.session)return;
+ resetBatchResults();
+ state.stopRequested=false;state.batchStarted=new Date().toISOString();state.batchSettings={mode:$('mode').value,threshold:+$('threshold').value,modelName:state.modelName};
+ const settings={...state.batchSettings,modelFile:state.modelFile};
+ lock('batch scan');$('progress').hidden=false;
+ try{
+  for(let i=0;i<state.batch.length;i++){
+   const e=state.batch[i];if(state.stopRequested){e.status='stopped';continue}
+   let snapshot;
+   state.activeIndex=i;e.status='scanning';renderQueue();
+   $('batchStatus').textContent='Photo '+(i+1)+' of '+state.batch.length+' · opening…';$('count').textContent='';$('measurement21').textContent='';$('background21').value='';$('warning').textContent='';
+   try{
+    snapshot=await decodePhoto(e.file);
+    state.photo=snapshot;drawPhoto();
+    const run=await scanOne(snapshot,settings,(pass,total)=>{
+     $('batchStatus').textContent='Photo '+(i+1)+' of '+state.batch.length+' · pass '+(pass+1)+' of '+total+(state.stopRequested?' · stopping after this photo':'');
+     $('count').textContent='Scanning '+e.name;
+    },(piece,total)=>{
+     $('batchStatus').textContent='Photo '+(i+1)+' of '+state.batch.length+' · outlines '+(piece+1)+' of '+total+(state.stopRequested?' · stopping after this photo':'');
+     $('count').textContent='Estimating piece outlines';
+    },(stage,piece,total)=>{
+     $('batchStatus').textContent='Photo '+(i+1)+' of '+state.batch.length+' · '+stage+' '+(piece+1)+' of '+total+(state.stopRequested?' · stopping after this photo':'');
+     $('count').textContent='Analyzing possible studs';
+    });
+    const preview=reducedPhoto(snapshot);
+    e.run={...run,photo:preview};e.status='complete';
+   }catch(error){e.status='error';e.error=error?.message||String(error);e.run=null}
+   finally{
+    if(snapshot){snapshot.source.width=1;snapshot.source.height=1}
+    state.photo=null;drawPhoto();renderQueue();
+   }
+  }
+ }finally{
+  state.batchEnded=new Date().toISOString();
+  const done=state.batch.filter(e=>e.status==='complete').length,failed=state.batch.filter(e=>e.status==='error').length,stopped=state.batch.filter(e=>e.status==='stopped').length;
+  $('batchStatus').textContent=done+' of '+state.batch.length+' scanned'+(failed?' · '+failed+' failed':'')+(stopped?' · '+stopped+' not scanned':'');
+  $('count').textContent='';$('progress').hidden=true;$('warning').textContent='';
+  state.activeIndex=-1;state.photo=null;state.run=null;
+  lock('idle');
+  const first=state.batch.findIndex(e=>e.status==='complete');if(first>=0)selectResult(first);else $('warning').textContent='No photos completed. Check the photo queue and export the error report.';
+ }
+};
+function selected(){
+  const m=state.run?.merged;if(!m)return [];
+  return [...m.accepted.filter(b=>state.review.get(b.id)!==false),...m.rejected.filter(b=>state.review.get(b.id)===true)];
+}
+function dimLabel21(b){const d=b.dimensions21;return d?.status==='candidate'?(d.tier==='surface-grid'?' ~':' ?')+d.widthStuds+'×'+d.lengthStuds:''}
+function draw(){
+  drawPhoto();if(!state.run)return;
+  const active=selected(),m=state.run.merged;
+  const chosen=new Set(active.map(b=>b.id));
+  const fw=Math.max(16,canvas.width/56);
+  ctx.lineWidth=Math.max(2,canvas.width/400);ctx.font='bold '+fw+'px system-ui';
+  function box(b,color,text,allowMask){
+    ctx.strokeStyle=color;
+    if(allowMask&&$('masks').checked&&b.edges.length){
+      ctx.beginPath();for(const e of b.edges){ctx.moveTo(e[0],e[1]);ctx.lineTo(e[2],e[3])}ctx.stroke();
+    }else ctx.strokeRect(b.x,b.y,b.w,b.h);
+    const y=Math.max(fw+4,b.y),width=ctx.measureText(text).width+10,x=clamp(b.x,0,Math.max(0,canvas.width-width));
+    ctx.fillStyle=color;ctx.fillRect(x,y-fw-3,width,fw+5);ctx.fillStyle='#092015';ctx.fillText(text,x+5,y-4);
+  }
+  if($('showRejected').checked){for(const b of [...m.accepted,...m.rejected])if(!chosen.has(b.id))box(b,'#ffc16d','× '+b.id,false)}
+  active.forEach(b=>{
+    const kind=b.silhouette?.status||'unavailable';
+    const color=$('masks').checked?({model:'#c8a7ff',estimated:'#57ffa5',uncertain:'#ffd166',unavailable:'#e0e8f7'}[kind]||'#e0e8f7'):(b.origin==='full'?'#57ffa5':'#7bdfff');
+    const tag=$('masks').checked?({model:'AI',estimated:'E',uncertain:'?',unavailable:'Box'}[kind]||'Box'):'';
+    const st=b.studs,a=b.surfaceAnalysis,pattern=$('showFootprints').checked?sizeLabel21(b):'',colorTag=$('showColors').checked&&b.color18?.family?' '+b.color18.family+(b.color18.status==='tentative'?'?':''):'';
+    const f=b.family21,shortFamily={'round-piece':'round','technic-beam-like':'beam','angled-technic-like':'angled beam','studded-rectangle':'stud grid','rectangular-grid':'grid?','partial-circle-grid':'partial grid?','smooth-faced-rectangle':'smooth?','tapered-piece':'tapered?','irregular-specialty':'specialty?','recessed-face':'recessed?','rectangular-face-unresolved':'rect.?'}[f?.family];
+    const familyTag=$('showFamilies').checked&&shortFamily?' '+shortFamily+(f.observedHoleLikeCount?' '+f.observedHoleLikeCount+'h?':''):'';
+    box(b,color,b.id+' '+Math.round(b.score*100)+'%'+(tag?' '+tag:'')+pattern+colorTag+familyTag,true);
+    if($('showStuds').checked||$('showIsolated').checked)for(const c of st?.candidates||[]){
+     const newHole=f?.holeLine?.ids?.includes(c.id)||f?.angledHolePattern?.ids?.includes(c.id);
+     const interpretation=newHole?'recess-like':(a?.features?.find(f=>f.candidateId===c.id)?.interpretation||'ambiguous');
+     if(interpretation==='ambiguous'?!$('showIsolated').checked:!$('showStuds').checked)continue;
+     ctx.strokeStyle=interpretation==='raised-like'?'#63e7ff':interpretation==='recess-like'?'#ff9867':'#ffd166';ctx.lineWidth=Math.max(1.4,canvas.width/700);
+     ctx.beginPath();ctx.ellipse(c.x,c.y,c.radiusX,c.radiusY,0,0,Math.PI*2);ctx.stroke();
+    }
+  });
+}
+function render(){
+  if(!state.run)return;
+  const {merged:m,passes,elapsed}=state.run,active=selected();
+  $('count').textContent=m.accepted.length+' automatic detections · photo '+(state.activeIndex+1);
+  $('stats').hidden=false;$('baseCount').textContent=m.fullCount;$('addedCount').textContent=m.addedCount;$('reviewCount').textContent=active.length;
+  const ss=segmentationSummary(active);
+  $('diag').textContent=ss.estimated+' estimated · '+ss.uncertain+' uncertain · '+ss.model+' AI masks · '+ss.unavailable+' box only · '+m.rejected.length+' filtered · '+(elapsed/1000).toFixed(1)+' s';
+
+  const st=surfaceSummary17(active),scale=state.run.studAnalysis?.scale;
+  $('studDiag').textContent=st.footprintEstimates+' provisional footprints · '+st.studLikePieces+' stud-like grids · '+st.recessLikePieces+' recess-like patterns · '+st.ambiguousPieces+' ambiguous pieces · '+st.notAssessedPieces+' not assessed';
+  $('pitchDiag').textContent=scale?.pitchPixels?'Estimated spacing: '+scale.pitchPixels+' image pixels · '+scale.sources+' reference piece(s). Not a physical measurement.':'No reliable common spacing. Other circles remain uncalibrated.';
+  const ps=pieceSummary18(active),ds=recognitionSummary21(active);$('pieceDiag').textContent=ds.rectangularCandidates+' rectangular dimension candidates ('+ds.retainedRectangularCandidates+' retained rules · '+ds.newSparseGrid+' sparse-grid) · '+(ps.colorDominant+ps.colorTentative)+' color candidates';$('measurement21').textContent=ds.shapeMeasurements+' other shape measurements · '+ds.piecesWithSizeEvidence+' pieces with some size evidence · '+ds.unresolvedSize+' unresolved sizes';
+  const fs=recognitionSummary21(active),broad=fs.byFamily['rectangular-face-unresolved']||0;
+  $('familyDiag').textContent=fs.supportedFamilies+' supported family candidates · '+(fs.tentativeFamilies-broad)+' tentative specific families · '+broad+' broad rectangles with unknown face · '+fs.unknownFamilies+' unclassified';
+  $('familyBreakdown').textContent=Object.entries(fs.byFamily).filter(([k])=>k!=='rectangular-face-unresolved').map(([k,n])=>(FAMILY_LABEL21[k]||k)+': '+n).join(' · ');
+  $('reviewDetails').hidden=false;draw();metrics();renderReview();renderStudReview();
+}
+function renderReview(){
+  const {accepted,rejected}=state.run.merged;const host=$('review');host.replaceChildren();
+  function item(b,auto){
+    const row=document.createElement('label');row.className='item';const check=document.createElement('input');check.type='checkbox';check.checked=state.review.has(b.id)?state.review.get(b.id):auto;check.disabled=state.phase!=='idle';
+    const title=document.createElement('span');title.textContent=b.id+' · '+Math.round(b.score*100)+'%';
+    const sub=document.createElement('small');sub.textContent=auto?((b.origin==='full'?'Full photo':'Added from crop')+' · '+(b.silhouette?.status||'unavailable')+' outline · '+(b.surfaceAnalysis?.status||'not assessed')+(dimLabel21(b)?' ·'+dimLabel21(b)+' '+b.dimensions21.tier:'')+(b.color18?.family?' · '+b.color18.family+(b.color18.status==='tentative'?'?':''):' · color unknown')+' · '+familyLabel21(b)):'Filtered: '+b.reason;title.append(sub);
+    check.onchange=()=>{if(state.phase!=='idle')return;state.review.set(b.id,check.checked);render();};
+    row.append(check,title);host.append(row);
+  }
+  accepted.forEach(b=>item(b,true));rejected.forEach(b=>item(b,false));
+}
+
+function renderStudReview(){
+ const sel=$('studPiece'),old=sel.value,boxes=state.run?selected():[];
+ sel.replaceChildren();
+ for(const b of boxes){const o=document.createElement('option');o.value=b.id;o.textContent=b.id+' · '+(b.surfaceAnalysis?.status||'not assessed')+(dimLabel21(b)?' ·'+dimLabel21(b)+' '+b.dimensions21.tier:'')+(b.color18?.family?' · '+b.color18.family+(b.color18.status==='tentative'?'?':''):' · color unknown')+' · '+familyLabel21(b);sel.append(o)}
+ sel.value=boxes.some(b=>b.id===old)?old:(boxes[0]?.id||'');$('studReviewDetails').hidden=!boxes.length;
+ updateStudFields();
+}
+function updateStudFields(){
+ const b=(state.run?selected():[]).find(b=>b.id===$('studPiece').value);
+ $('studSurface').value=b?.studReview?.surface||'';
+ $('studTruth').value=b?.studReview?.visibleRaisedStuds??'';
+ $('truthWidth').value=b?.studReview?.actualWidthStuds??'';$('truthLength').value=b?.studReview?.actualLengthStuds??'';$('truthColor').value=b?.studReview?.actualColorFamily||'';$('truthType').value=b?.studReview?.actualPieceType||'';
+ $('studPieceInfo').textContent=b?('Circle analysis: '+(b.studs?.status||'not assessed')+' · '+(b.studs?.observedCandidates||0)+' observed candidates. Surface interpretation: '+(b.surfaceAnalysis?.status||'not assessed')+'. '+(b.surfaceAnalysis?.reason||'')+' Footprint: '+(dimLabel21(b)?dimLabel21(b)+' '+b.dimensions21.tier+' (provisional)':'not estimated')+'. Color: '+(b.color18?.family||'unknown')+'. '+(b.dimensions21?.reason||'')+(b.shapeMeasurement21?' Other projected measurement: '+b.shapeMeasurement21.longStudUnits+' × '+b.shapeMeasurement21.shortStudUnits+' stud units (not grid dimensions).':'')+' Family: '+familyLabel21(b)+'. '+(b.family21?.reason||'')+(b.family21?.observedHoleLikeCount?' '+b.family21.observedHoleLikeCount+' observed hole-like centers.':'')+(b.family21?.projectedDiameterStudUnits?' Projected diameter ~'+b.family21.projectedDiameterStudUnits+' stud units.':'')):'';
+ $('studReviewStatus').textContent='';
+}
+function saveStudReview(){
+ if(state.phase!=='idle')return;
+ const b=(state.run?selected():[]).find(b=>b.id===$('studPiece').value);if(!b)return;
+ const a=$('studTruth').value,n=a===''?null:Number(a);
+ if(n!==null&&(!Number.isInteger(n)||n<0||n>10000)){$('studReviewStatus').textContent='Enter a nonnegative whole count.';return}
+ const surface=$('studSurface').value;
+ if(surface==='no-visible-studs'&&n!==null&&n!==0){$('studReviewStatus').textContent='No-visible-studs requires zero or a blank count.';return}
+ const wi=$('truthWidth').value,le=$('truthLength').value,wn=wi===''?null:Number(wi),ln=le===''?null:Number(le);
+ if([wn,ln].some(v=>v!==null&&(!Number.isInteger(v)||v<1||v>100))){$('studReviewStatus').textContent='Enter whole dimensions from 1 to 100, or leave blank.';return}
+ b.studReview={surface:surface||null,visibleRaisedStuds:n,actualWidthStuds:wn!==null&&ln!==null?Math.min(wn,ln):wn,actualLengthStuds:wn!==null&&ln!==null?Math.max(wn,ln):ln,actualColorFamily:$('truthColor').value||null,actualPieceType:$('truthType').value||null};
+ $('studReviewStatus').textContent='Review saved for this photo.';
+}
+$('studPiece').onchange=updateStudFields;$('studSurface').onchange=$('studTruth').oninput=$('truthWidth').oninput=$('truthLength').oninput=$('truthColor').onchange=$('truthType').onchange=saveStudReview;
+$('resetReview').onclick=()=>{if(state.phase==='idle'){state.review.clear();render()}};
+function settingsChanged(){
+ $('conf').textContent=Math.round(+$('threshold').value*100)+'%';
+ if(state.batchSettings&&($('mode').value!==state.batchSettings.mode||+$('threshold').value!==state.batchSettings.threshold)){
+  $('reportStatus').textContent='Existing reports retain their original settings. New settings apply when you scan the batch again.';
+ }else $('reportStatus').textContent='';
+}
+$('threshold').oninput=$('mode').onchange=settingsChanged;
+$('masks').onchange=$('showRejected').onchange=$('showStuds').onchange=$('showIsolated').onchange=$('showFootprints').onchange=$('showColors').onchange=$('showFamilies').onchange=draw;
+function evaluationFor(e){
+ const a=e.actual,b=e.correct,m=e.run?.merged;
+ if(!m||a===''||b==='')return null;
+ const actual=+a,tp=+b,n=m.accepted.length;
+ if(!Number.isInteger(actual)||actual<0||!Number.isInteger(tp)||tp<0||tp>Math.min(actual,n))return null;
+ return {actual,truePositives:tp,falsePositives:n-tp,misses:actual-tp,precision:n?tp/n:null,recall:actual?tp/actual:null};
+}
+function metrics(){
+ const e=state.batch[state.activeIndex];
+ if(!e||!e.run){$('metrics').textContent='';renderBatchEvaluation21();return null}
+ e.actual=$('truth').value;e.correct=$('correct').value;
+ const result=evaluationFor(e);
+ $('metrics').textContent=result?'False detections: '+result.falsePositives+' · Misses: '+result.misses+' · Recall: '+(result.recall===null?'N/A':Math.round(result.recall*100)+'%'):(e.actual!==''&&e.correct!==''?'Check the counts.':'');
+ renderBatchEvaluation21();return result;
+}
+$('truth').oninput=$('correct').oninput=metrics;
+function clean(b){const {edges,...other}=b;return {...other,outlineSegments:edges.length,...(b.silhouette?.source==='model-mask'?{modelOutlineEdges:edges}:{} )}}
+function reportEntry(e,includePreview){
+ const base={photoId:e.id,filename:e.name,status:e.status,background:e.background21||null};
+ if(!e.run)return {...base,error:e.error};
+ const r=e.run,m=r.merged,active=[...m.accepted.filter(b=>e.review.get(b.id)!==false),...m.rejected.filter(b=>e.review.get(b.id)===true)];
+ const preview=includePreview?{mimeType:'image/jpeg',width:r.photo.source.width,height:r.photo.source.height,dataUrl:r.photo.source.toDataURL('image/jpeg',.76)}:null;
+ return {...base,scanId:r.scanId,model:r.modelName,threshold:r.threshold,mode:r.mode,filter:'full-photo anchor + conservative crop merge',elapsed:r.elapsed,inferenceMs:r.inferenceMs,segmentationMs:r.segmentationMs,segmentation:r.segmentation,studMs:r.studMs,studAnalysis:r.studAnalysis,imageSize:[r.photo.width,r.photo.height],originalImageSize:r.photo.originalSize,sourcePixelHash:r.photo.hash,warnings:r.warnings,passCounts:r.passes.map(p=>p.candidates.length),passes:r.passes.map(({candidates,...p})=>({...p,candidates:candidates.map(clean)})),fullPhotoCount:m.fullCount,cropAdditionCount:m.addedCount,regions:m.accepted.length,reviewedCount:active.length,reviewOverrides:Array.from(e.review.entries()),evaluationInputs:{actual:e.actual!==""&&Number.isInteger(+e.actual)&&+e.actual>=0?+e.actual:null,correctAutomatic:e.correct!==""&&Number.isInteger(+e.correct)&&+e.correct>=0?+e.correct:null},evaluation:evaluationFor(e),detections:m.accepted.map(clean),suppressed:m.rejected.map(clean),reviewedDetections:active.map(clean),preview};
+}
+function reportData(){
+ const results=state.batch.map(e=>reportEntry(e,$('includePreviews').checked));
+ const completed=results.filter(e=>e.status==='complete');
+ return {scanner:'TEST21 Mask R-CNN batch detection lab',schema:21,model:state.batchSettings?.modelName,threshold:state.batchSettings?.threshold,mode:state.batchSettings?.mode,startedAt:state.batchStarted,finishedAt:state.batchEnded,photoCount:results.length,completedCount:completed.length,failedCount:results.filter(e=>e.status==='error').length,notScannedCount:results.filter(e=>e.status==='stopped'||e.status==='queued').length,totalRegions:completed.reduce((a,e)=>a+e.regions,0),totalInferenceMs:completed.reduce((a,e)=>a+e.inferenceMs,0),totalSegmentationMs:completed.reduce((a,e)=>a+e.segmentationMs,0),totalStudMs:completed.reduce((a,e)=>a+e.studMs,0),totalSurfaceMs:completed.reduce((a,e)=>a+(e.studAnalysis?.surfaceMs||0),0),totalFootprintEstimates:completed.reduce((a,e)=>a+(e.studAnalysis?.surfaceSummary?.footprintEstimates||0),0),totalDimensionCandidates:completed.reduce((a,e)=>a+(e.studAnalysis?.recognitionSummary21?.rectangularCandidates||0),0),totalSparseGridCandidates:completed.reduce((a,e)=>a+(e.studAnalysis?.recognitionSummary21?.newSparseGrid||0),0),totalOtherShapeMeasurements:completed.reduce((a,e)=>a+(e.studAnalysis?.recognitionSummary21?.shapeMeasurements||0),0),totalPiecesWithSizeEvidence:completed.reduce((a,e)=>a+(e.studAnalysis?.recognitionSummary21?.piecesWithSizeEvidence||0),0),batchEvaluation:batchEvaluation21(state.batch),totalNewDimensionCandidates:completed.reduce((a,e)=>a+(e.studAnalysis?.recognitionSummary21?.newSparseGrid||0),0),inventoryBatchSummary:inventorySummary20(mergeInventory20({schema:1,photos:[]},inventoryPhotos20(state.batch))),totalColorCandidates:completed.reduce((a,e)=>{const q=e.studAnalysis?.pieceSummary;return a+(q?q.colorDominant+q.colorTentative:0)},0),totalFamilySupported:completed.reduce((a,e)=>a+(e.studAnalysis?.recognitionSummary21?.supportedFamilies||0),0),totalFamilyTentative:completed.reduce((a,e)=>a+(e.studAnalysis?.recognitionSummary21?.tentativeFamilies||0),0),totalFamilyUnknown:completed.reduce((a,e)=>a+(e.studAnalysis?.recognitionSummary21?.unknownFamilies||0),0),includesPhotoPreviews:$('includePreviews').checked,coordinateSystem:'Detection boxes and silhouette ROI use imageSize pixels; preview is scaled from that image. Silhouette grid runs are flattened row,start,length triples. Circle markers use imageSize pixels. Grid candidates may be holes, decoration or raised studs. Surface interpretations are heuristic and footprint estimates are projected stud-grid units, not verified counts or physical dimensions. surfaceMs (including Test21 family, dimension and color analysis) is included in studMs. dimensions18 tiers are provisional surface-grid, geometry-grid, repaired-grid, outline-only; color18 contains broad photo-based families and uncertainty. Neither is a verified part identification. family19 records conservative visible-shape hypotheses and observed hole-like center IDs; height is unknown. The supported and tentative tiers are rules, not calibrated probabilities. dimensions20 preserves prior estimates and adds partial-grid, compact-outline or extended-outline candidates. Only observed circle IDs are recorded; inferred missing cells are not observed studs. dimensions21 records existing rectangle candidates plus sparse outline grids. shapeMeasurement21 is a separate projected nonrectangular size/observed circle feature and not rectangular dimensions. family21 is the latest tentative visible-family hypothesis. Batch evaluation excludes unscored photos. inventoryBatchSummary counts distinct exact photo hashes, reviewed selection, user-confirmed fields and pending pieces; it does not imply inventory was saved.',results};
+}
+$('report').onclick=()=>{
+ if(state.phase!=='idle'||!state.batch.some(e=>e.status==='complete'||e.status==='error'))return;
+ try{
+  const blob=new Blob([JSON.stringify(reportData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='brick-scan-test21-batch-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $('reportStatus').textContent='Combined report prepared ('+(blob.size/1024).toFixed(0)+' KB). Check your Downloads.';
+ }catch(e){$('reportStatus').textContent='Export failed: '+e.message}
+};
+// Device-local inventory. A photo hash identifies a batch of detections, not a physical part.
+const INVENTORY_KEY20='brick-scan-inventory-v1';
+let inventory20={schema:1,photos:[]},inventoryError20='';
+function readInventory20(){
+ try{
+  const raw=localStorage.getItem(INVENTORY_KEY20);
+  if(raw===null)return;
+  const data=JSON.parse(raw);
+  if(data?.schema!==1||!Array.isArray(data.photos)||data.photos.some(p=>typeof p.hash!=='string'||!Array.isArray(p.pieces)))throw Error('Unrecognized saved inventory format');
+  inventory20=data;
+ }catch(e){inventoryError20='Could not read saved inventory: '+e.message+'. Existing data will not be overwritten.'}
+}
+function inventoryPiece20(b){
+ const review=b.studReview||{},w=review.actualWidthStuds,l=review.actualLengthStuds;
+ const validDim=n=>Number.isInteger(n)&&n>=1&&n<=100;
+ const type=review.actualPieceType&&review.actualPieceType!=='other'?review.actualPieceType:null;
+ const color=review.actualColorFamily&&review.actualColorFamily!=='other'?review.actualColorFamily:null;
+ const complete=validDim(w)&&validDim(l)&&type&&color;
+ const d=b.dimensions21||b.dimensions20,f=b.family21||b.family19,c=b.color18;
+ return {detectionId:b.id,reviewStatus:complete?'user-confirmed-fields':(Object.values(review).some(v=>v!==null&&v!==undefined&&v!=='')?'partially-reviewed':'unreviewed'),detectionScore:round(b.score,4),
+  automatic:{shapeMeasurement:b.shapeMeasurement21||null,family:f?.family||null,familyConfidence:f?.confidence||null,projectedDimensions:d?.status==='candidate'?{widthStuds:d.widthStuds,lengthStuds:d.lengthStuds,tier:d.tier,verified:false,projectedOnly:true}:null,projectedDiameterStudUnits:f?.projectedDiameterStudUnits??null,observedHoleLikeCount:f?.observedHoleLikeCount??null,colorFamily:c?.family||null,colorStatus:c?.status||'unknown'},
+  userReview:{pieceType:review.actualPieceType||null,widthStuds:validDim(w)?w:null,lengthStuds:validDim(l)?l:null,colorFamily:review.actualColorFamily||null,visibleRaisedStuds:review.visibleRaisedStuds??null,surface:review.surface||null},
+  exactPartId:null,height:null};
+}
+function inventoryPhotos20(entries,now=new Date().toISOString()){
+ const photos=[];
+ for(const e of entries){if(e.status!=='complete'||!e.run||!e.run.photo.hash)continue;
+  const m=e.run.merged,chosen=[...m.accepted.filter(b=>e.review.get(b.id)!==false),...m.rejected.filter(b=>e.review.get(b.id)===true)];
+  photos.push({hash:e.run.photo.hash,filename:e.name,savedAt:now,pieces:chosen.map(inventoryPiece20)});
+ }return photos;
+}
+function mergeInventory20(old,photos){
+ const byHash=new Map(old.photos.map(p=>[p.hash,p]));
+ for(const p of photos)byHash.set(p.hash,p);
+ return {schema:1,photos:[...byHash.values()]};
+}
+function inventorySummary20(inv){
+ const summary={photos:inv.photos.length,pieces:0,confirmedFields:0,partialReview:0,unreviewed:0,projectedDimensions:0};
+ for(const photo of inv.photos)for(const p of photo.pieces){summary.pieces++;if(p.reviewStatus==='user-confirmed-fields')summary.confirmedFields++;else if(p.reviewStatus==='partially-reviewed')summary.partialReview++;else summary.unreviewed++;if(p.automatic?.projectedDimensions)summary.projectedDimensions++}
+ return summary;
+}
+function inventoryReady20(){return state.batch.some(e=>e.status==='complete'&&e.run?.photo?.hash)}
+function renderInventory20(){
+ const s=inventorySummary20(inventory20);
+ $('inventoryCount').textContent=s.pieces;$('inventoryVerified').textContent=s.confirmedFields;$('inventoryPending').textContent=s.partialReview+s.unreviewed;
+ $('inventoryDetails').textContent=s.photos+' saved photo(s) · '+s.projectedDimensions+' with automatic projected-size candidates · '+s.partialReview+' partly reviewed.';
+// Save after any review, not implicitly. Re-saving the same hash updates its piece list.
+ $('saveInventory').disabled=state.phase!=='idle'||!inventoryReady20()||!!inventoryError20;
+ $('exportInventory').disabled=state.phase!=='idle'||!s.photos;
+ $('clearInventory').disabled=state.phase!=='idle'||!s.photos||!!inventoryError20;
+ const photos=$('inventoryPhotos');photos.replaceChildren();
+ for(const p of inventory20.photos){const line=document.createElement('p');line.textContent=p.filename+' · '+p.pieces.length+' pieces · '+p.pieces.filter(x=>x.reviewStatus==='user-confirmed-fields').length+' confirmed fields';photos.append(line)}
+ if(inventoryError20)$('inventoryStatus').textContent=inventoryError20;
+}
+function commitInventory20(next){
+ try{localStorage.setItem(INVENTORY_KEY20,JSON.stringify(next));inventory20=next;renderInventory20();return true}
+ catch(e){$('inventoryStatus').textContent='Could not save on this device: '+e.message+'. Previous inventory was kept.';return false}
+}
+$('saveInventory').onclick=()=>{
+ if(state.phase!=='idle'||!inventoryReady20()||inventoryError20)return;
+ const photos=inventoryPhotos20(state.batch),next=mergeInventory20(inventory20,photos);
+ if(commitInventory20(next))$('inventoryStatus').textContent='Saved '+photos.length+' completed photo(s). Same-photo rescans replace earlier entries.';
+};
+$('exportInventory').onclick=()=>{
+ if(state.phase!=='idle'||!inventory20.photos.length)return;
+ try{const data={...inventory20,exportedAt:new Date().toISOString(),summary:inventorySummary20(inventory20),note:'Automatic fields are provisional. User-confirmed fields are not an exact catalog part ID. Different photos of the same pieces may duplicate them.'},blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='brick-scan-inventory.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);$('inventoryStatus').textContent='Inventory export prepared. Check Downloads.'}
+ catch(e){$('inventoryStatus').textContent='Export failed: '+e.message}
+};
+$('clearInventory').onclick=()=>{
+ if(state.phase!=='idle'||!inventory20.photos.length||inventoryError20)return;
+ if(!confirm('Clear all saved inventory from this browser? Export a backup first if needed.'))return;
+ if(commitInventory20({schema:1,photos:[]}))$('inventoryStatus').textContent='Saved inventory cleared.';
+};
+readInventory20();
+// Evaluation is opt-in. A review checkbox is not ground truth by itself.
+const BACKGROUNDS21=['','plain-paper','wood','solid-carpet','patterned-carpet','other'];
+function batchEvaluation21(entries){
+ let actual=0,tp=0,fp=0,misses=0,scoredPhotos=0,completedPhotos=0;
+ for(const e of entries){if(e.status!=='complete')continue;completedPhotos++;const a=evaluationFor(e);if(!a)continue;scoredPhotos++;actual+=a.actual;tp+=a.truePositives;fp+=a.falsePositives;misses+=a.misses}
+ return {scoredPhotos,completedPhotos,actual:scoredPhotos?actual:null,truePositives:scoredPhotos?tp:null,falsePositives:scoredPhotos?fp:null,misses:scoredPhotos?misses:null,precision:scoredPhotos&&tp+fp?tp/(tp+fp):null,recall:scoredPhotos&&actual?tp/actual:null};
+}
+function renderBatchEvaluation21(){
+ const s=batchEvaluation21(state.batch);
+ const total=state.batch.filter(e=>e.status==='complete').reduce((n,e)=>n+e.run.merged.accepted.length,0);
+ $('batchEvaluation').textContent=s.completedPhotos+' completed photo(s) · '+total+' automatic detections · '+s.scoredPhotos+' evaluated. '+(s.scoredPhotos?'Evaluated subset: '+s.falsePositives+' false detections · '+s.misses+' missed · precision '+(s.precision===null?'N/A':Math.round(s.precision*100)+'%')+' · recall '+(s.recall===null?'N/A':Math.round(s.recall*100)+'%')+'.':'Enter actual and correct counts only if you know them.');
+ $('background21').disabled=state.phase!=='idle'||!state.run;
+ $('useReviewed21').disabled=state.phase!=='idle'||!state.run;
+}
+$('background21').onchange=()=>{
+ const e=state.batch[state.activeIndex];if(state.phase==='idle'&&e?.status==='complete'&&BACKGROUNDS21.includes($('background21').value))e.background21=$('background21').value;
+};
+$('useReviewed21').onclick=()=>{
+ if(state.phase!=='idle'||!state.run)return;
+ if(!confirm('Only use this if you have checked every automatic detection for false detections and duplicate boxes. Have you completed that review?'))return;
+ const m=state.run.merged;
+ $('correct').value=String(m.accepted.filter(b=>state.review.get(b.id)!==false).length);
+ metrics();
+};
+
+lock('idle');
+</script>
+</body>
+</html>
